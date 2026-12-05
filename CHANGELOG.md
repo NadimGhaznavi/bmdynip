@@ -18,6 +18,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Validated new record creation process.
 - Refresh pinned BMForge troubleshooting references and management tooling,
   including local hash verification.
 
