@@ -16,6 +16,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Run BMDynIP on either of two K3s peers and use `bmdynipctl` to migrate its
+  database, files and schedule before planned node maintenance.
+
+### Changed
+
+- Validated new record creation process.
+- Refresh pinned BMForge troubleshooting references and management tooling,
+  including local hash verification.
+
 ## [2.3.2] - 2026-10-29 @ 18:47
 
 This release is named for the element **Gold (Au)**. Gold is so malleable that 

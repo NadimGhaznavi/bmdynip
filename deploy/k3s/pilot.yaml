@@ -1,0 +1,157 @@
+apiVersion: v1
+kind: ServiceAccount
+metadata: {name: bmdynip-control, namespace: bmdynip}
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata: {name: bmdynip-control, namespace: bmdynip}
+rules:
+  - apiGroups: [apps]
+    resources: [statefulsets]
+    resourceNames: [bmdynip]
+    verbs: [get, patch]
+  - apiGroups: [""]
+    resources: [pods]
+    verbs: [get, list]
+  - apiGroups: [""]
+    resources: [pods/exec]
+    verbs: [create, get]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata: {name: bmdynip-control, namespace: bmdynip}
+subjects:
+  - {kind: ServiceAccount, name: bmdynip-control, namespace: bmdynip}
+roleRef: {apiGroup: rbac.authorization.k8s.io, kind: Role, name: bmdynip-control}
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata: {name: bmdynip-peer-readiness}
+rules:
+  - apiGroups: [""]
+    resources: [nodes]
+    verbs: [get]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata: {name: bmdynip-peer-readiness}
+subjects:
+  - {kind: ServiceAccount, name: bmdynip-control, namespace: bmdynip}
+roleRef: {apiGroup: rbac.authorization.k8s.io, kind: ClusterRole, name: bmdynip-peer-readiness}
+---
+apiVersion: v1
+kind: Service
+metadata: {name: bmdynip, namespace: bmdynip}
+spec:
+  type: NodePort
+  selector: {app: bmdynip}
+  ports: [{name: http, port: 49700, targetPort: http, nodePort: 30700}]
+---
+apiVersion: v1
+kind: Service
+metadata: {name: bmdynip-pods, namespace: bmdynip}
+spec:
+  clusterIP: None
+  selector: {app: bmdynip}
+  ports: [{name: http, port: 49700}]
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata: {name: bmdynip, namespace: bmdynip}
+spec:
+  replicas: 1
+  serviceName: bmdynip-pods
+  selector: {matchLabels: {app: bmdynip}}
+  template:
+    metadata: {labels: {app: bmdynip}}
+    spec:
+      automountServiceAccountToken: false
+      terminationGracePeriodSeconds: 1500
+      hostNetwork: true
+      dnsPolicy: ClusterFirstWithHostNet
+      nodeSelector:
+        kubernetes.io/hostname: "__FIRST_NODE__"
+        bmdynip-peer: "true"
+      containers:
+        - name: application
+          image: "__IMAGE__"
+          ports: [{name: http, containerPort: 49700, hostPort: 49700}]
+          env:
+            - name: BMDYNIP_NODE_NAME
+              valueFrom: {fieldRef: {fieldPath: spec.nodeName}}
+          readinessProbe:
+            httpGet: {path: /ready, port: http}
+            periodSeconds: 3
+            timeoutSeconds: 5
+          volumeMounts:
+            - {name: volume, mountPath: /volume}
+            - {name: godaddy, mountPath: /run/godaddy, readOnly: true}
+            - {name: os-release, mountPath: /run/node-os-release, readOnly: true}
+      volumes:
+        - name: volume
+          hostPath: {path: /var/lib/bmdynip-k3s/initial, type: Directory}
+        - name: godaddy
+          secret: {secretName: bmdynip-godaddy, defaultMode: 256}
+        - name: os-release
+          hostPath: {path: /etc/os-release, type: File}
+---
+apiVersion: apps/v1
+kind: DaemonSet
+metadata: {name: bmdynip-slot, namespace: bmdynip}
+spec:
+  selector: {matchLabels: {app: bmdynip-slot}}
+  template:
+    metadata: {labels: {app: bmdynip-slot}}
+    spec:
+      automountServiceAccountToken: false
+      hostNetwork: true
+      dnsPolicy: ClusterFirstWithHostNet
+      nodeSelector: {bmdynip-peer: "true"}
+      containers:
+        - name: slot
+          image: "__IMAGE__"
+          command: [sleep, infinity]
+          volumeMounts:
+            - {name: slots, mountPath: /slots}
+            - {name: godaddy, mountPath: /run/godaddy, readOnly: true}
+      volumes:
+        - name: slots
+          hostPath: {path: /var/lib/bmdynip-k3s, type: DirectoryOrCreate}
+        - name: godaddy
+          secret: {secretName: bmdynip-godaddy, defaultMode: 256}
+---
+apiVersion: v1
+kind: Service
+metadata: {name: bmdynip-control, namespace: bmdynip}
+spec:
+  clusterIP: None
+  selector: {app: bmdynip-control}
+  ports: [{name: reserved, port: 49701}]
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata: {name: bmdynip-control, namespace: bmdynip}
+spec:
+  replicas: 1
+  serviceName: bmdynip-control
+  selector: {matchLabels: {app: bmdynip-control}}
+  template:
+    metadata: {labels: {app: bmdynip-control}}
+    spec:
+      serviceAccountName: bmdynip-control
+      nodeSelector: {kubernetes.io/hostname: "__CONTROL_NODE__"}
+      tolerations:
+        - {key: node-role.kubernetes.io/control-plane, operator: Exists, effect: NoSchedule}
+        - {key: node-role.kubernetes.io/master, operator: Exists, effect: NoSchedule}
+      containers:
+        - name: controller
+          image: "__IMAGE__"
+          command: [python, /app/manager.py, work]
+          env:
+            - name: BMDYNIP_CONTROL_IP
+              valueFrom: {fieldRef: {fieldPath: status.hostIP}}
+          volumeMounts:
+            - {name: operations, mountPath: /operations}
+      volumes:
+        - name: operations
+          hostPath: {path: /var/lib/bmdynip-control, type: DirectoryOrCreate}
