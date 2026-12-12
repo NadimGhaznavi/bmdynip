@@ -1,45 +1,28 @@
 ---
-title: Replace BMDynIP on Wintermute with K3s
+title: Replace the native BMDynIP service on Wintermute with K3s
 author_profile: true
 layout: single
 ---
 
 [Documentation index]({{ site.baseurl }}{% link index.md %})
 
-Leave **Wintermute** running until step 5. You'll start BMDynIP with a fresh
-database on **Kermit** and re-enter three hostnames. **Islands** runs the
-controller. **Paris** is available for [planned moves]({{ site.baseurl }}{% link pages/k3s-maintenance.md %}).
+Start fresh on **Wintermute** and re-enter the three hostnames. BMDynIP
+creates its own MariaDB database. There is no data to copy.
 
-Run steps 1, 2 and 4 in the same **workstation** shell from the BMDynIP
-checkout. You'll need Python 3, Docker Buildx, `jq` and `kubectl` configured
-for this cluster.
+**Wintermute** and **Neuromancer** are already K3s agents. Kermit, Paris
+and Islands run FreeIPA and the K3s servers. This guide uses Islands for
+the separate [migration controller]({{ site.baseurl }}{% link pages/k3s-maintenance.md %}).
 
 ## 1. Build the image on your workstation
 
-Check that all three nodes are Ready and their hostname labels match their
-names. Kermit and Paris must accept workloads and use the same public IPv4
-address as Wintermute. Restrict ports `30700` and `49700` to the trusted LAN.
-The Web UI has no login.
+From the BMDynIP checkout, use a shell with Docker Buildx, Python 3, `jq`
+and `kubectl`. Keep this shell open for steps 2 and 4.
 
-```sh
-kubectl get nodes kermit paris islands -L kubernetes.io/hostname
-```
+**For 3.0.0**, add `sys.argv.pop()` immediately before `sys.exit(runner())`
+in `deploy/k3s/runtime.py`. This lets the updater accept the launcher's
+`update` command.
 
-**BMDynIP 3.0.0 needs a one-line fix before you build.** In
-`deploy/k3s/runtime.py`, insert `sys.argv.pop()` just before
-`sys.exit(runner())`. The block should read as follows.
-
-```python
-    if sys.argv[1:] == ['update']:
-        sys.argv.pop()
-        sys.exit(runner())
-```
-
-This consumes the launcher's `update` argument so the DNS updater can start.
-
-Set `repo` to a registry path you can push to and all three nodes can pull
-from. These commands copy the GoDaddy CLI binary from Wintermute and save
-the pushed image digest for step 4.
+Set `repo` to a registry path you can push to and all three nodes can pull from.
 
 ```sh
 repo=registry.example.com/bmdynip
@@ -56,29 +39,28 @@ digest=$(jq -er '."containerimage.digest"' "$build/image.json")
 echo "$repo@$digest"
 ```
 
-Check that the last line contains `@sha256:` followed by the digest.
+## 2. Prepare the cluster from your workstation
 
-## 2. Give K3s access to GoDaddy
-
-Save a GoDaddy token with DNS read and update permissions in
-`~/.config/bmdynip/gddy.pat` (mode `0600`). Put only the token in the file.
-The container cannot use Wintermute's interactive login.
+Save the GoDaddy token alone in `~/.config/bmdynip/gddy.pat` with mode
+`0600`. It needs DNS read and update access.
 
 ```sh
 kubectl create namespace bmdynip
-kubectl label nodes kermit paris bmdynip-peer=true
+kubectl label nodes wintermute neuromancer bmdynip-peer=true
 kubectl -n bmdynip create secret generic bmdynip-godaddy \
   --from-file=GDDY_PAT="$HOME/.config/bmdynip/gddy.pat"
 ```
 
-## 3. Set the domain on Kermit
+## 3. Uninstall the old release on Wintermute
 
-Run once as **root on Kermit**. BMDynIP creates the database and five-minute
-schedule at startup.
+As **root on Wintermute**, run these commands from the BMDynIP checkout.
+Uninstalling stops the web service and cron job. It leaves the old database
+and GoDaddy records intact.
 
 ```sh
 (
   set -e
+  ./scripts/uninstall.sh
   umask 077
   slot=/var/lib/bmdynip-k3s/initial
   mkdir -p /var/lib/bmdynip-k3s
@@ -88,48 +70,32 @@ schedule at startup.
 )
 ```
 
-## 4. Test K3s with an empty hostname list
+## 4. Start BMDynIP on Wintermute
 
-Back in the **workstation** shell from step 1, run the installer once.
+Back in your **workstation** shell, run the installer once.
 
 ```sh
-scripts/bmdynipctl install --node kermit --control-node islands \
+scripts/bmdynipctl install --node wintermute --control-node islands \
   --image "$repo@$digest"
 kubectl -n bmdynip rollout status statefulset/bmdynip-control
 kubectl -n bmdynip rollout status statefulset/bmdynip
 scripts/bmdynipctl status
 ```
 
-Look for `"placement": "kermit"` and `kermit` in `readyNodes`. With no
-hostnames configured, the following check records the public IP without
-changing DNS.
+Check that `placement` is `wintermute` and `readyNodes` includes `wintermute`.
 
-```sh
-kubectl -n bmdynip exec bmdynip-0 -- /opt/prod/bmdynip/bin/bmdynip
-```
+## 5. Add the three hostnames
 
-Open [http://islands:30700/](http://islands:30700/). Leave the hostname list empty.
-**Continue only when the check succeeds and both UIs show the same public
-IPv4 address.**
+Open [http://islands:30700/](http://islands:30700/) on the trusted LAN.
+The UI has no login. Keep ports `30700` and `49700` private.
 
-## 5. Stop the old release on Wintermute
+Enter each label and click **Add hostname**. The UI appends `.osoyalce.com`
+and starts a DNS update immediately. Let each update finish before adding
+the next name.
 
-On **Wintermute**, run this from the BMDynIP checkout. It removes the web
-service and cron job. The old database and GoDaddy records stay in place.
+- `ax3llive`
+- `count`
+- `snake`
 
-```sh
-sudo ./scripts/uninstall.sh
-```
-
-Wait for the command to finish successfully before adding any names.
-
-## 6. Add the three hostnames
-
-Return to `http://islands:30700/`. The form adds `.osoyalce.com` for you.
-Enter **`ax3llive`**, **`count`** and **`snake`** one at a time. Click
-**Add hostname** after each entry and wait for the update to finish.
-Each addition starts a DNS update immediately. BMDynIP replaces all A records
-at each managed name with one pointing to the detected address.
-
-You're done when all three rows show **Current** and **Runner Schedule**
-is enabled for every five minutes.
+You're done when all three rows show **Current**. BMDynIP checks the
+public IPv4 address every five minutes.

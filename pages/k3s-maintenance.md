@@ -6,14 +6,15 @@ layout: single
 
 [Documentation index]({{ site.baseurl }}{% link index.md %}) · [K3s installation]({{ site.baseurl }}{% link pages/k3s.md %})
 
-BMDynIP runs on one node at a time. A planned move briefly stops the Web UI
-and scheduled updates while the controller copies the database, files and
-schedule. Both nodes must be online. There is no automatic failover.
+BMDynIP runs on either Neuromancer or Wintermute. Both must be online for a
+planned move. The controller on Islands briefly stops the Web UI and scheduled
+updates while it copies the database, files and schedule. There is no automatic
+failover.
 
-## Move from Kermit to Paris
+## Move from Wintermute to Neuromancer
 
-From the workstation checkout, check that `placement` is `kermit` and
-`readyNodes` includes `kermit`. Keep Islands online throughout the move.
+Keep Islands online throughout the move. On your workstation, check that
+`placement` is `wintermute` and `readyNodes` includes `wintermute`.
 
 ```sh
 scripts/bmdynipctl status
@@ -23,14 +24,18 @@ Start the move. The controller checks disk space, the image, public IPv4
 address and GoDaddy read access before stopping the application.
 
 ```sh
-scripts/bmdynipctl migrate --from kermit --to paris
+scripts/bmdynipctl migrate --from wintermute --to neuromancer
 ```
 
-Wait for **BMDynIP is ready on paris** before patching Kermit. The controller
-has verified the copy and checked database readiness through the same
-Web UI address, `http://islands:30700/`. Rebooting Kermit leaves BMDynIP on Paris.
+Wait for **BMDynIP is ready on neuromancer** before patching Wintermute.
+The Web UI stays at `http://islands:30700/`. Rebooting Wintermute leaves
+BMDynIP on Neuromancer.
 
-To move back later, run `scripts/bmdynipctl migrate --from paris --to kermit`.
+To move back later, run the reverse command.
+
+```sh
+scripts/bmdynipctl migrate --from neuromancer --to wintermute
+```
 
 ## Recover an interrupted move
 
