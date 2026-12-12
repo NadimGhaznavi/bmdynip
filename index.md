@@ -29,6 +29,7 @@ The service:
 - [Architecture]({{ site.baseurl }}{% link pages/architecture.md %})
 - [Installation]({{ site.baseurl }}{% link pages/installation.md %})
   - [Root GoDaddy authentication]({{ site.baseurl }}{% link pages/root-authentication.md %})
+- [K3s installation and planned node migration]({{ site.baseurl }}{% link pages/k3s.md %})
 - [Configuration]({{ site.baseurl }}{% link pages/configuration.md %})
 - [Uninstall]({{ site.baseurl }}{% link pages/uninstall.md %})
 - [Web interface]({{ site.baseurl }}{% link pages/web-interface.md %})

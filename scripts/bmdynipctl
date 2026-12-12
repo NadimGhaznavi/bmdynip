@@ -1,0 +1,98 @@
+#!/usr/bin/env python3
+"""Install and control the BMDynIP pilot using the current kubectl context."""
+
+import argparse
+import json
+from pathlib import Path
+import re
+import subprocess
+import sys
+import time
+
+
+def node(value):
+    if len(value) > 253 or not all(re.fullmatch(r'[a-z0-9]([-a-z0-9]*[a-z0-9])?', part)
+                                  and len(part) <= 63 for part in value.split('.')):
+        raise argparse.ArgumentTypeError('Expected a Kubernetes node name.')
+    return value
+
+
+def call(*args, **kwargs):
+    return subprocess.run(['kubectl', '-n', 'bmdynip', *args], text=True, timeout=60,
+                          check=True, **kwargs)
+
+
+def remote(*args):
+    result = call('exec', 'bmdynip-control-0', '--', 'python', '/app/manager.py', *args,
+                  stdout=subprocess.PIPE)
+    return json.loads(result.stdout)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    commands = parser.add_subparsers(dest='action', required=True)
+    install = commands.add_parser('install', help='create the pilot once from the checkout')
+    install.add_argument('--node', type=node, required=True)
+    install.add_argument('--control-node', type=node, required=True)
+    install.add_argument('--image', required=True)
+    move = commands.add_parser('migrate', help='perform a planned handoff')
+    move.add_argument('--from', dest='source', type=node, required=True)
+    move.add_argument('--to', dest='target', type=node, required=True)
+    commands.add_parser('status')
+    commands.add_parser('resume')
+    commands.add_parser('rollback', help='restart the original before destination activation')
+    args = parser.parse_args()
+    if args.action == 'install':
+        if not re.fullmatch(r'[a-zA-Z0-9._:/-]+@sha256:[0-9a-f]{64}', args.image):
+            parser.error('Supply an immutable registry image@sha256:digest.')
+        if args.node == args.control_node:
+            parser.error('Keep the controller independent of the service peers.')
+        existing = call('get', 'statefulsets', 'bmdynip', 'bmdynip-control',
+                        '--ignore-not-found', '-o', 'name', stdout=subprocess.PIPE)
+        if existing.stdout.strip():
+            parser.error('Pilot already exists; use status or migrate, not install.')
+        for name in (args.node, args.control_node):
+            item = json.loads(call('get', 'node', name, '-o', 'json', stdout=subprocess.PIPE).stdout)
+            labels = item['metadata']['labels']
+            if labels.get('kubernetes.io/hostname') != name:
+                parser.error(f'{name}: Kubernetes hostname label must match its node name.')
+            if (labels.get('bmdynip-peer') == 'true') != (name == args.node):
+                parser.error('Label the service peers, but not the independent control node.')
+        call('get', 'secret', 'bmdynip-godaddy', '-o', 'name', stdout=subprocess.DEVNULL)
+        manifest = Path(__file__).resolve().parents[1] / 'deploy/k3s/pilot.yaml'
+        content = manifest.read_text().replace('__FIRST_NODE__', args.node).replace(
+            '__CONTROL_NODE__', args.control_node).replace('__IMAGE__', args.image)
+        call('create', '--dry-run=server', '-f', '-', input=content, stdout=subprocess.DEVNULL)
+        call('create', '-f', '-', input=content)
+        return
+    if args.action == 'status':
+        print(json.dumps(remote('status'), indent=2))
+        return
+    nodes = [args.source, args.target] if args.action == 'migrate' else []
+    operation = remote(args.action, *nodes)
+    identity = operation['id']
+    print(f"Handoff {identity}; disconnecting does not cancel it.", flush=True)
+    last = None
+    while True:
+        current = remote('status')['operation']
+        if current['id'] != identity:
+            sys.exit('Another operation has started; inspect status.')
+        if last != current['phase']:
+            print(current['phase'], flush=True)
+            last = current['phase']
+        if current['error']:
+            sys.exit(current['error'] + ' (see status before resume or rollback)')
+        if last == 'complete':
+            print(f"BMDynIP is ready on {current['target']}; safe to patch {current['source']} for this service.")
+            return
+        if last == 'rolled-back':
+            print(f"Source restored on {current['source']}.")
+            return
+        time.sleep(2)
+
+
+if __name__ == '__main__':
+    try:
+        main()
+    except (OSError, subprocess.SubprocessError) as error:
+        sys.exit(f'bmdynipctl: {error}')
