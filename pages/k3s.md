@@ -1,133 +1,135 @@
 ---
-title: Planned maintenance on K3s
+title: Replace BMDynIP on Wintermute with K3s
 author_profile: true
 layout: single
 ---
 
 [Documentation index]({{ site.baseurl }}{% link index.md %})
 
-BMDynIP runs on **one peer at a time**. Either peer can be patched after a
-successful handoff. There is a short outage during the copy, no automatic
-failover, and no preferred home. An unavailable source cannot be migrated.
+Leave **Wintermute** running until step 5. You'll start BMDynIP with a fresh
+database on **Kermit** and re-enter three hostnames. **Islands** runs the
+controller. **Paris** is available for [planned moves]({{ site.baseurl }}{% link pages/k3s-maintenance.md %}).
 
-## Prepare the pilot once
+Run steps 1, 2 and 4 in the same **workstation** shell from the BMDynIP
+checkout. You'll need Python 3, Docker Buildx, `jq` and `kubectl` configured
+for this cluster.
 
-Use two Linux K3s agents on the same public IPv4 egress, plus an independent
-K3s management node. Node names must match their Kubernetes hostname labels.
-Use a private, trusted LAN: the Web UI has no authentication. Allow the UI's
-port 49700 on either peer and use the fixed NodePort 30700 on an independent
-cluster address for the workstation URL. Keep the control node out of the
-peer pool. The controller needs temporary space for one full volume; each peer
-needs space for its retained copies plus a new volume and its transfer archive.
+## 1. Build the image on your workstation
 
-Build one image for both peers with a verified Linux GoDaddy CLI binary for
-their architecture. The named build context should contain **only** the binary
-named `gddy`, not credentials. Use a kubectl image compatible with the cluster
-(override `KUBECTL_IMAGE` at build time if needed).
+Check that all three nodes are Ready and their hostname labels match their
+names. Kermit and Paris must accept workloads and use the same public IPv4
+address as Wintermute. Restrict ports `30700` and `49700` to the trusted LAN.
+The Web UI has no login.
 
 ```sh
-docker buildx build --build-context godaddy=/path/to/cli-only \
-  --tag "$PILOT_IMAGE_TAG" --push .
+kubectl get nodes kermit paris islands -L kubernetes.io/hostname
+```
+
+**BMDynIP 3.0.0 needs a one-line fix before you build.** In
+`deploy/k3s/runtime.py`, insert `sys.argv.pop()` just before
+`sys.exit(runner())`. The block should read as follows.
+
+```python
+    if sys.argv[1:] == ['update']:
+        sys.argv.pop()
+        sys.exit(runner())
+```
+
+This consumes the launcher's `update` argument so the DNS updater can start.
+
+Set `repo` to a registry path you can push to and all three nodes can pull
+from. These commands copy the GoDaddy CLI binary from Wintermute and save
+the pushed image digest for step 4.
+
+```sh
+repo=registry.example.com/bmdynip
+k8s=$(kubectl version -o json | jq -r '.serverVersion.gitVersion | split("+")[0]')
+build=$(mktemp -d)
+mkdir "$build/cli"
+scp wintermute:/opt/prod/godaddy-cli/gddy "$build/cli/gddy"
+
+docker buildx build --build-context godaddy="$build/cli" \
+  --build-arg KUBECTL_IMAGE="registry.k8s.io/kubectl:$k8s" \
+  --tag "$repo:k3s" --push --metadata-file "$build/image.json" .
+
+digest=$(jq -er '."containerimage.digest"' "$build/image.json")
+echo "$repo@$digest"
+```
+
+Check that the last line contains `@sha256:` followed by the digest.
+
+## 2. Give K3s access to GoDaddy
+
+Save a GoDaddy token with DNS read and update permissions in
+`~/.config/bmdynip/gddy.pat` (mode `0600`). Put only the token in the file.
+The container cannot use Wintermute's interactive login.
+
+```sh
 kubectl create namespace bmdynip
-kubectl label nodes wintermute neuromancer bmdynip-peer=true
+kubectl label nodes kermit paris bmdynip-peer=true
 kubectl -n bmdynip create secret generic bmdynip-godaddy \
-  --from-file=GDDY_PAT=/path/to/protected-bare-token
+  --from-file=GDDY_PAT="$HOME/.config/bmdynip/gddy.pat"
 ```
 
-Use a noninteractive GoDaddy token with DNS read and update access. The same
-Secret is available on both peers. Do not put it in an image or command argument.
+## 3. Set the domain on Kermit
 
-On **only the initial peer**, prepare the directory below as root. For a fresh
-installation, put your [domain configuration]({{ site.baseurl }}{% link pages/configuration.md %})
-in `initial/conf/bmdynip.json`; the pilot initializes an empty dedicated MariaDB.
-Choose either peer. A native installation must not keep running against the
-same domain alongside the pilot.
+Run once as **root on Kermit**. BMDynIP creates the database and five-minute
+schedule at startup.
 
 ```sh
-slot=/var/lib/bmdynip-k3s/initial
-install -d -m 0700 /var/lib/bmdynip-k3s "$slot" "$slot/conf" "$slot/data" "$slot/cron"
-cp -L /etc/localtime "$slot/localtime"
+(
+  set -e
+  umask 077
+  slot=/var/lib/bmdynip-k3s/initial
+  mkdir -p /var/lib/bmdynip-k3s
+  mkdir "$slot" "$slot/conf"
+  echo '{"domain":"osoyalce.com"}' > "$slot/conf/bmdynip.json"
+  cp -L /etc/localtime "$slot/localtime"
+)
 ```
 
-**To adopt an existing installation instead:** on its host, save the dedicated
-BMDynIP cron entry **before** stopping it, including any disabled setting. Use
-[uninstall]({{ site.baseurl }}{% link pages/uninstall.md %}) to retire the native
-web service and cron runner; this preserves the database, files and credentials.
-After all runs have finished, seed the empty slot. Do not copy a shared MariaDB
-datadir or any unrelated crontab entries. For the default installation:
+## 4. Test K3s with an empty hostname list
+
+Back in the **workstation** shell from step 1, run the installer once.
 
 ```sh
-# Before uninstall:
-install -m 0644 /etc/cron.d/bmdynip "$slot/cron/bmdynip"
-# After uninstall, with no other writers:
-install -m 0600 /opt/prod/bmdynip/conf/bmdynip.json "$slot/conf/bmdynip.json"
-cp -a /opt/prod/bmdynip/data/. "$slot/data/"
-(umask 077; mariadb-dump --single-transaction --hex-blob bmdynip > "$slot/initial.sql.tmp") &&
-  mv "$slot/initial.sql.tmp" "$slot/initial.sql"
-```
-
-Check the dump succeeded before starting the pilot. Supply a **single-catalog**
-dump without `CREATE DATABASE` or `USE` statements; use the actual source catalog
-name if customized. The pilot imports it before starting the UI or scheduler.
-It creates its own database account; it does not reuse the host's MariaDB or
-credentials. If a first import fails, correct the seed before allowing service.
-
-From the checkout on any machine with Python 3 and kubectl, target the intended
-cluster context. Use the **pushed digest**, not a tag:
-
-```sh
-scripts/bmdynipctl install --node wintermute --control-node "$CONTROL_NODE" \
-  --image "$PILOT_IMAGE_AT_DIGEST"
+scripts/bmdynipctl install --node kermit --control-node islands \
+  --image "$repo@$digest"
 kubectl -n bmdynip rollout status statefulset/bmdynip-control
 kubectl -n bmdynip rollout status statefulset/bmdynip
 scripts/bmdynipctl status
 ```
 
-Use `install` only for initial creation. Never reapply the initial placement to
-an existing deployment. The UI is at `http://<independent-node-or-private-VIP>:30700/`.
-Check the hostnames, history and schedule before retiring the legacy backup.
-The HTTP port inside the pilot is fixed; the configuration file itself travels
-unchanged. Cron uses the seeded time zone on either peer (UTC if not supplied).
-
-## Patch either peer
-
-For routine operations only the standalone `scripts/bmdynipctl`, Python 3,
-kubectl and an authorized kubeconfig are needed on the operator machine.
-Copy the script to a directory on its PATH; the checkout is not needed for a move:
+Look for `"placement": "kermit"` and `kermit` in `readyNodes`. With no
+hostnames configured, the following check records the public IP without
+changing DNS.
 
 ```sh
-bmdynipctl status
-bmdynipctl migrate --from wintermute --to neuromancer
+kubectl -n bmdynip exec bmdynip-0 -- /opt/prod/bmdynip/bin/bmdynip
 ```
 
-The controller checks the current owner, target readiness, runtime image, disk
-space, public egress, and read-only GoDaddy access. It stops the source UI and
-cron, drains updates, shuts down the dedicated MariaDB, then verifies the
-checksum and extracted contents of a **new** node-local volume. It changes
-placement only after the copy succeeds. Before accepting writes, the destination
-checks the restored UI snapshot, last submission state and schedule against the
-source's shutdown digest. Success means the destination is ready and the
-control node's stable NodePort answered its database readiness check. You
-can now patch the source; rebooting it does not restart BMDynIP there.
+Open [http://islands:30700/](http://islands:30700/). Leave the hostname list empty.
+**Continue only when the check succeeds and both UIs show the same public
+IPv4 address.**
 
-To move back **when you choose**, swap the arguments. The new handoff always
-uses the current node's data. A useful pilot test is to change the schedule on
-the second node, reboot the first, then migrate back and check the change.
+## 5. Stop the old release on Wintermute
 
-## If a move stops
+On **Wintermute**, run this from the BMDynIP checkout. It removes the web
+service and cron job. The old database and GoDaddy records stay in place.
 
-Disconnecting the operator console does not stop the handoff. Run
-`bmdynipctl status` from another console to see the operation ID, phase,
-placement, ready nodes, and any error. Do not patch until verification completes.
-For node or transfer errors, `kubectl -n bmdynip logs bmdynip-control-0` shows
-the failing Kubernetes or storage command's diagnostics.
+```sh
+sudo ./scripts/uninstall.sh
+```
 
-- Fix the reported problem and run `bmdynipctl resume` to retry the current phase.
-- Before destination activation, `bmdynipctl rollback` can restart the original
-  after a failed handoff. Once activation may have accepted writes, only resume
-  forward. After success, a reverse migration is the way back.
-- Never force-delete an unreachable source Pod, change the node selector by
-  hand, or start either node's stale copy. This is not disaster recovery.
-- Old generations are retained under `/var/lib/bmdynip-k3s` on each peer. Keep
-  the current volume and any volumes in an unfinished handoff. Retire older
-  offline generations according to your backup policy, not as part of cutover.
+Wait for the command to finish successfully before adding any names.
+
+## 6. Add the three hostnames
+
+Return to `http://islands:30700/`. The form adds `.osoyalce.com` for you.
+Enter **`ax3llive`**, **`count`** and **`snake`** one at a time. Click
+**Add hostname** after each entry and wait for the update to finish.
+Each addition starts a DNS update immediately. BMDynIP replaces all A records
+at each managed name with one pointing to the detected address.
+
+You're done when all three rows show **Current** and **Runner Schedule**
+is enabled for every five minutes.

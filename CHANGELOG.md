@@ -16,6 +16,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- Simplified the move from Wintermute to a fresh K3s installation and put
+  planned node maintenance in a separate guide.
+
 ## [3.0.0] - 2026-12-12 @ 08:21
 
 ### Added
