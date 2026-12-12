@@ -1,5 +1,6 @@
 """Run the dedicated, socket-only MariaDB, web UI and cron in the active slot."""
 
+import argparse
 import fcntl
 from contextlib import closing
 import hashlib
@@ -12,7 +13,7 @@ import subprocess
 import sys
 import time
 
-from bmdynip.app.main import main as update
+from bmdynip.app.main import run_update
 from bmdynip.app.database import open_database
 from bmdynip.interface.Configuration import Configuration
 from bmdynip.interface.DatabaseProvisioning import DatabaseProvisioning
@@ -20,14 +21,9 @@ from bmdynip.interface.RunnerSchedule import RunnerSchedule
 from bmdynip.interface.UiDb import UiDb
 
 VOLUME = Path('/volume')
+ADMISSION = Path('/run/bmdynip-admission')
 DRAINING = Path('/run/bmdynip-draining')
 SOCKET = '/run/mysqld/mysqld.sock'
-
-
-def runner():
-    with Path('/run/bmdynip-admission').open('a') as gate:
-        fcntl.flock(gate, fcntl.LOCK_SH)
-        return 0 if DRAINING.exists() else update()
 
 
 def stop(process, timeout):
@@ -94,13 +90,6 @@ def serve():
             raise RuntimeError('MariaDB socket did not become ready.')
         DatabaseProvisioning(Path('/app/schema/bmdynip-schema-v1.sql'),
                              VOLUME / 'credentials/database.env', SOCKET).provision()
-        # Optional logical import from the legacy host. Never import a shared server datadir.
-        seed = VOLUME / 'initial.sql'
-        if seed.exists():
-            with seed.open('rb') as stream:
-                subprocess.run(['mariadb', '--no-defaults', '--socket=' + SOCKET, 'bmdynip'],
-                               stdin=stream, check=True, timeout=900)
-            seed.unlink()
         RunnerSchedule().install()
         digest = submission_digest(domain)
         if receipt.exists():
@@ -123,7 +112,7 @@ def serve():
         if web:
             stop(web, 660)
         # Wait for cron children as well as UI-launched updaters. Late arrivals skip.
-        with Path('/run/bmdynip-admission').open('a') as gate:
+        with ADMISSION.open('a') as gate:
             fcntl.flock(gate, fcntl.LOCK_EX)
             try:
                 if web is not None and stopping:
@@ -133,12 +122,21 @@ def serve():
                     raise RuntimeError('MariaDB did not shut down cleanly.')
 
 
-if __name__ == '__main__':
-    if sys.argv[1:] == ['update']:
-        sys.exit(runner())
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('command', choices=('serve', 'update'), nargs='?', default='serve')
+    if parser.parse_args().command == 'update':
+        with ADMISSION.open('a') as gate:
+            fcntl.flock(gate, fcntl.LOCK_SH)
+            return 0 if DRAINING.exists() else run_update()
     with (VOLUME / '.owner.lock').open('a') as lease:
         fcntl.flock(lease, fcntl.LOCK_EX | fcntl.LOCK_NB)
         clean = VOLUME / '.clean'
         clean.unlink(missing_ok=True)
         serve()
         clean.touch(mode=0o600)
+    return 0
+
+
+if __name__ == '__main__':
+    sys.exit(main())

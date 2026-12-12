@@ -23,6 +23,10 @@ def main() -> int:
     parser = argparse.ArgumentParser(description="Update configured GoDaddy A records to this host's public IPv4.")
     parser.add_argument("--version", action="version", version=DBMDynIP.VERSION)
     parser.parse_args()
+    return run_update()
+
+
+def run_update() -> int:
     if os.geteuid() != 0:
         print("BMDynIP must run as root.", file=sys.stderr)
         return 1

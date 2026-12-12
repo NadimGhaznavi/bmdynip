@@ -20,6 +20,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - The K3s installation guide now covers the first move from Wintermute to
   Neuromancer and verifies the three hostnames on the destination.
+- New K3s installations start with a fresh database instead of importing a
+  legacy SQL dump at startup.
+
+### Fixed
+
+- Scheduled and Web UI-triggered DNS updates on K3s now run without a manual
+  source edit before building the image.
 
 ## [3.0.0] - 2026-12-12 @ 08:21
 

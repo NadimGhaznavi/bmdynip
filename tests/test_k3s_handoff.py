@@ -29,6 +29,23 @@ slot = module('slot')
 runtime = module('runtime')
 
 
+class RuntimeCommandTests(unittest.TestCase):
+    def test_update_returns_updater_status_and_skips_it_during_drain(self):
+        with (
+            tempfile.TemporaryDirectory() as directory,
+            patch.object(runtime, 'ADMISSION', Path(directory) / 'admission'),
+            patch.object(runtime, 'DRAINING', Path(directory) / 'draining'),
+            patch.object(sys, 'argv', ['runtime.py', 'update']),
+            patch('os.geteuid', return_value=1000) as uid,
+            patch('sys.stderr', new_callable=io.StringIO) as errors,
+        ):
+            self.assertEqual(runtime.main(), 1)
+            self.assertIn('BMDynIP must run as root.', errors.getvalue())
+            runtime.DRAINING.touch()
+            self.assertEqual(runtime.main(), 0)
+            uid.assert_called_once_with()
+
+
 @unittest.skipUnless(sys.version_info >= (3, 11), 'Container runtime checks need Python 3.11+')
 class VolumeTests(unittest.TestCase):
     def setUp(self):
