@@ -18,8 +18,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- Simplified the fresh K3s installation on Wintermute and documented planned
-  moves between Wintermute and Neuromancer separately.
+- The K3s installation guide now covers the first move from Wintermute to
+  Neuromancer and verifies the three hostnames on the destination.
 
 ## [3.0.0] - 2026-12-12 @ 08:21
 

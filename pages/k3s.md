@@ -1,22 +1,22 @@
 ---
-title: Replace the native BMDynIP service on Wintermute with K3s
+title: Deploy BMDynIP on Wintermute and move it to Neuromancer
 author_profile: true
 layout: single
 ---
 
 [Documentation index]({{ site.baseurl }}{% link index.md %})
 
-Start fresh on **Wintermute** and re-enter the three hostnames. BMDynIP
-creates its own MariaDB database. There is no data to copy.
+Install BMDynIP **once** for both K3s agents. Start with a fresh database
+on Wintermute, add the three hostnames, then use `bmdynipctl` to move the
+app and its data to Neuromancer. Only one copy runs at a time.
 
-**Wintermute** and **Neuromancer** are already K3s agents. Kermit, Paris
-and Islands run FreeIPA and the K3s servers. This guide uses Islands for
-the separate [migration controller]({{ site.baseurl }}{% link pages/k3s-maintenance.md %}).
+Kermit, Paris and Islands run FreeIPA and the K3s servers. This guide uses
+Islands for the migration controller.
 
 ## 1. Build the image on your workstation
 
 From the BMDynIP checkout, use a shell with Docker Buildx, Python 3, `jq`
-and `kubectl`. Keep this shell open for steps 2 and 4.
+and `kubectl`. Keep this shell open for steps 2, 4 and 6.
 
 **For 3.0.0**, add `sys.argv.pop()` immediately before `sys.exit(runner())`
 in `deploy/k3s/runtime.py`. This lets the updater accept the launcher's
@@ -39,7 +39,7 @@ digest=$(jq -er '."containerimage.digest"' "$build/image.json")
 echo "$repo@$digest"
 ```
 
-## 2. Prepare the cluster from your workstation
+## 2. Prepare both agents from your workstation
 
 Save the GoDaddy token alone in `~/.config/bmdynip/gddy.pat` with mode
 `0600`. It needs DNS read and update access.
@@ -72,11 +72,13 @@ and GoDaddy records intact.
 
 ## 4. Start BMDynIP on Wintermute
 
-Back in your **workstation** shell, run the installer once.
+Run this on your **workstation**. It starts a migration helper on each
+agent and the app on Wintermute.
 
 ```sh
 scripts/bmdynipctl install --node wintermute --control-node islands \
   --image "$repo@$digest"
+kubectl -n bmdynip rollout status daemonset/bmdynip-slot
 kubectl -n bmdynip rollout status statefulset/bmdynip-control
 kubectl -n bmdynip rollout status statefulset/bmdynip
 scripts/bmdynipctl status
@@ -97,5 +99,21 @@ the next name.
 - `count`
 - `snake`
 
-You're done when all three rows show **Current**. BMDynIP checks the
-public IPv4 address every five minutes.
+Wait until all three rows show **Current**.
+
+## 6. Move BMDynIP to Neuromancer
+
+From your **workstation**, run the move. The Web UI pauses briefly while
+the controller stops the app on Wintermute, copies its data and starts it
+on Neuromancer.
+
+```sh
+scripts/bmdynipctl migrate --from wintermute --to neuromancer
+scripts/bmdynipctl status
+```
+
+Check that `placement` is `neuromancer` and `readyNodes` includes
+`neuromancer`. Refresh [http://islands:30700/](http://islands:30700/).
+All three hostnames should still show **Current**.
+
+[Move back to Wintermute for planned maintenance]({{ site.baseurl }}{% link pages/k3s-maintenance.md %}).

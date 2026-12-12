@@ -29,7 +29,7 @@ The service:
 - [Architecture]({{ site.baseurl }}{% link pages/architecture.md %})
 - [Installation]({{ site.baseurl }}{% link pages/installation.md %})
   - [Root GoDaddy authentication]({{ site.baseurl }}{% link pages/root-authentication.md %})
-- [Replace the native BMDynIP service on Wintermute with K3s]({{ site.baseurl }}{% link pages/k3s.md %})
+- [Deploy BMDynIP on Wintermute and move it to Neuromancer]({{ site.baseurl }}{% link pages/k3s.md %})
   - [Move BMDynIP before patching a K3s node]({{ site.baseurl }}{% link pages/k3s-maintenance.md %})
 - [Configuration]({{ site.baseurl }}{% link pages/configuration.md %})
 - [Uninstall]({{ site.baseurl }}{% link pages/uninstall.md %})
