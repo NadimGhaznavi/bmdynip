@@ -1,0 +1,6 @@
+#!/bin/sh
+# Cron supplies a clean environment; load only this pod's runner settings.
+set -eu
+export BMDYNIP_NODE_NAME="$(cat /run/bmdynip-node)"
+export GDDY_PAT="$(cat /run/godaddy/GDDY_PAT)"
+exec /usr/local/bin/python /app/runtime.py update

@@ -5,6 +5,7 @@ from contextlib import closing
 import json
 import logging
 import re
+import signal
 from urllib.parse import urlsplit
 
 from pymysql import MySQLError, IntegrityError
@@ -213,10 +214,32 @@ class ControlHandler(BaseHTTPRequestHandler):
             self.wfile.write(body)
 
 
+class DrainingHTTPServer(ThreadingHTTPServer):
+    """Stop accepting connections on SIGTERM, then join accepted requests on close."""
+
+    daemon_threads = False
+
+    def serve_forever(self, poll_interval=0.5):
+        stopping = False
+
+        def stop(signum, frame):
+            nonlocal stopping
+            stopping = True
+
+        previous = signal.signal(signal.SIGTERM, stop)
+        self.timeout = poll_interval
+        try:
+            while not stopping:
+                self.handle_request()
+        finally:
+            signal.signal(signal.SIGTERM, previous)
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--host")
     parser.add_argument("--port", type=int)
+    parser.add_argument("--drain-on-term", action="store_true")
     args = parser.parse_args()
     try:
         host, port = Network().binding("http")
@@ -227,7 +250,8 @@ def main() -> None:
         parser.error(str(error))
     state_directory = Configuration.component("Saved state")
     messages = StatusMessages(state_directory / DBMDynIP.STATUS_MESSAGES_FILE)
-    with closing(RunnerProcess(messages)) as runner, ThreadingHTTPServer((host, port), ControlHandler) as server:
+    listener = DrainingHTTPServer if args.drain_on_term else ThreadingHTTPServer
+    with closing(RunnerProcess(messages)) as runner, listener((host, port), ControlHandler) as server:
         server.db_factory = open_database
         server.domain = Configuration.domain(Configuration.path())
         server.state_directory = state_directory

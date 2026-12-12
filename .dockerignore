@@ -1,0 +1,14 @@
+**
+!requirements.txt
+!bmdynip/
+!bmdynip/**
+!schema/
+!schema/bmdynip-schema-v1.sql
+!pages/
+!pages/images/
+!pages/images/bmdynip-logo.png
+!deploy/
+!deploy/k3s/
+!deploy/k3s/*.py
+!deploy/k3s/runner
+**/__pycache__/

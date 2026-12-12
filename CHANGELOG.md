@@ -16,6 +16,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Run BMDynIP on either of two K3s peers and use `bmdynipctl` to migrate its
+  database, files and schedule before planned node maintenance.
+
 ### Changed
 
 - Validated new record creation process.
