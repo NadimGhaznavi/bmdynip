@@ -16,8 +16,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Pin BMForge guidance for container publishing, installation, credentials
+  and MariaDB connections.
+
 ### Changed
 
+- Refresh the BMForge skill manager and troubleshooting references.
 - The K3s installation guide now covers the first move from Wintermute to
   Neuromancer and verifies the three hostnames on the destination.
 - New K3s installations start with a fresh database instead of importing a
