@@ -16,6 +16,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.0.1] - 2026-12-19 @ 12:46
+
 ### Summary
 
 BMDynIP can run as one non-root K3s pod on either worker. Its schedule,
