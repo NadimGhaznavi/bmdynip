@@ -93,6 +93,17 @@ class ProvisioningTests(unittest.TestCase):
         self.assertNotIn("CREATE USER", self.run.call_args.kwargs["input"])
         self.assertEqual(list(self.credentials.parent.iterdir()), [self.credentials])
 
+    def test_uninstall_refuses_a_different_local_server(self):
+        self.provisioner.provision()
+        self.run.reset_mock()
+        self.run.side_effect = None
+        self.run.return_value = subprocess.CompletedProcess([], 0, stdout="/different.sock")
+        with self.assertRaisesRegex(ValueError, "socket"):
+            self.provisioner.remove_local()
+        self.run.assert_called_once()
+        self.assertNotIn("DROP", self.run.call_args.kwargs["input"])
+        self.assertTrue(self.credentials.exists())
+
     def test_invalid_existing_credentials_are_not_replaced(self):
         self.credentials.parent.mkdir()
         self.credentials.write_text("DB_HOST=localhost\n")
@@ -245,6 +256,16 @@ class ProvisioningIntegrationTests(unittest.TestCase):
             self.assertEqual(db.query("SELECT id FROM ChangeRequest")[0]["id"], identity)
         finally:
             db.close()
+
+    def test_remove_local_drops_only_the_native_database_and_localhost_user(self):
+        self.provisioner.provision()
+        self.admin(f"CREATE USER '{self.user}'@'192.0.2.1';")
+        self.addCleanup(self.admin, f"DROP USER IF EXISTS '{self.user}'@'192.0.2.1';")
+        self.provisioner.remove_local()
+        self.provisioner.remove_local()
+        self.assertEqual(self.admin(f"SELECT SCHEMA_NAME FROM information_schema.SCHEMATA "
+                                    f"WHERE SCHEMA_NAME='{self.database}';"), "")
+        self.assertEqual(self.admin(f"SELECT Host FROM mysql.user WHERE User='{self.user}';"), "192.0.2.1")
 
     def test_missing_credentials_recover_only_application_account(self):
         self.provisioner.provision()

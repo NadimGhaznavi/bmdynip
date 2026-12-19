@@ -1,6 +1,8 @@
-"""Install, restart, or remove BMDynIP's updater and Web UI service."""
+"""Manage the native BMDynIP installation. Uninstall permanently removes
+configuration, data, installed credentials and the installer-managed local database."""
 
 import argparse
+from contextlib import nullcontext
 import importlib.util
 import json
 import os
@@ -190,19 +192,35 @@ def upgrade() -> None:
 def uninstall() -> None:
     root = Path(DBMDynIP.INSTALL_DIR)
     service = Path(DBMDynIP.WEB_SERVICE_FILE)
+    state = Configuration.component("Saved state")
+    credentials = (Path(DBMDynIP.CREDENTIALS_FILE), Path(DBMDynIP.DATABASE_ENV))
+    if root.is_symlink() or state.is_symlink() or (state / "run.lock").is_symlink():
+        raise ValueError("Refusing to uninstall through a symlinked installation or runner lock.")
+    if any(path.parent.is_symlink() for path in credentials):
+        raise ValueError("Refusing to uninstall through a symlinked credential directory.")
     if service.exists():
         systemctl("disable", "--now", service.name)
         service.unlink()
         systemctl("daemon-reload")
     Path(DBMDynIP.CRON_FILE).unlink(missing_ok=True)
-    if Configuration.component("Saved state").is_dir():
-        with IpState(Configuration.component("Saved state")).lock(blocking=True):
-            (root / "bin" / "bmdynip").unlink(missing_ok=True)
-    else:
-        (root / "bin" / "bmdynip").unlink(missing_ok=True)
-    (root / "bin" / "bmdynip-web").unlink(missing_ok=True)
-    (root / "bmdynip" / "constants" / "DBMDynIP.py").unlink(missing_ok=True)
-    print("Removed BMDynIP's Web UI service, cron job, and executables; configuration, data, and credentials were preserved.")
+    lock = IpState(state).lock(blocking=True) if state.is_dir() else nullcontext()
+    with lock:
+        database = DatabaseProvisioning(REPOSITORY / "schema/bmdynip-schema-v1.sql")
+        if database.remove_local():
+            print("Removed the legacy local MariaDB database and account.")
+        elif database.credentials.exists():
+            print("Leaving the externally configured MariaDB database and account in place.")
+        else:
+            print("No database.env found. Skipped MariaDB cleanup.")
+        if root.exists():
+            shutil.rmtree(root)
+        for path in credentials:
+            path.unlink(missing_ok=True)
+        for directory in {path.parent for path in credentials}:
+            if directory.is_dir() and not any(directory.iterdir()):
+                directory.rmdir()
+    print("Removed the legacy BMDynIP service, cron job, installation, configuration, "
+          "saved data, and credential files.")
 
 
 def load_helper(name):
