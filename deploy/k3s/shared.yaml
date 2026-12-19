@@ -1,0 +1,91 @@
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: bmdynip
+  namespace: bmdynip
+spec:
+  serviceName: bmdynip
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: bmdynip
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: bmdynip
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      dnsPolicy: Default
+      terminationGracePeriodSeconds: 690
+      affinity:
+        nodeAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            nodeSelectorTerms:
+              - matchExpressions:
+                  - key: kubernetes.io/hostname
+                    operator: In
+                    values: [neuromancer, wintermute]
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+        runAsGroup: 65532
+        fsGroup: 65532
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: bmdynip
+          # Inject the verified immutable registry reference before applying.
+          imagePullPolicy: IfNotPresent
+          securityContext:
+            readOnlyRootFilesystem: true
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: [ALL]
+          ports:
+            - name: http
+              containerPort: 49700
+          env:
+            - name: BMDYNIP_NODE_NAME
+              valueFrom:
+                fieldRef:
+                  fieldPath: spec.nodeName
+          readinessProbe:
+            httpGet:
+              path: /ready
+              port: http
+            periodSeconds: 10
+            timeoutSeconds: 6
+          volumeMounts:
+            - name: ca
+              mountPath: /etc/ipa
+              readOnly: true
+            - name: database
+              mountPath: /run/secrets/bmdynip-database
+              readOnly: true
+            - name: godaddy
+              mountPath: /run/secrets/bmdynip-godaddy
+              readOnly: true
+            - name: runtime
+              mountPath: /opt/prod/bmdynip/data
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: ca
+          configMap:
+            name: bmdynip-ca
+        - name: database
+          secret:
+            secretName: bmdynip-database
+            defaultMode: 0440
+        - name: godaddy
+          secret:
+            secretName: bmdynip-godaddy
+            defaultMode: 0440
+        - name: runtime
+          emptyDir:
+            sizeLimit: 32Mi
+        - name: tmp
+          emptyDir:
+            medium: Memory
+            sizeLimit: 16Mi

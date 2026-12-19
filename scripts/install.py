@@ -1,6 +1,7 @@
 """Install, restart, or remove BMDynIP's updater and Web UI service."""
 
 import argparse
+import importlib.util
 import json
 import os
 from pathlib import Path
@@ -204,7 +205,69 @@ def uninstall() -> None:
     print("Removed BMDynIP's Web UI service, cron job, and executables; configuration, data, and credentials were preserved.")
 
 
+def load_helper(name):
+    path = Path(__file__).resolve().with_name(name + '.py')
+    if path.is_symlink():
+        raise ValueError("Refusing symlinked helper")
+    spec = importlib.util.spec_from_file_location(name, path)
+    helper = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(helper)
+    return helper
+
+
+CONTAINER_RESOURCES = True
+
+
+def container_lifecycle():
+    parser = argparse.ArgumentParser(description="Manage BMDynIP container resources", allow_abbrev=False)
+    parser.add_argument("action", choices=("install", "upgrade", "uninstall"))
+    parser.add_argument("profile", choices=("container-resources",))
+    if sys.argv[1] != "upgrade":
+        parser.add_argument("--dba-file", type=Path, required=True)
+    parser.add_argument("--check", action="store_true")
+    if sys.argv[1] == "uninstall":
+        parser.add_argument("--decommission", action="store_true")
+    parser.set_defaults(decommission=False, dba_file=None)
+    args = parser.parse_args()
+    credentials = load_helper("credentials")
+    container = load_helper("container_tool")
+    cfg = container.recipe(REPOSITORY)
+    database = cfg["database"]
+    if credentials.PROJECT != "bmdynip" or cfg["repository"] != credentials.PROJECT or not database:
+        raise ValueError("Expected BMDynIP container database and credentials")
+    mode = {"install": "provision", "upgrade": "verify",
+            "uninstall": "revoke" if args.decommission else "retain"}[args.action]
+
+    def resources(check):
+        container.resources(cfg, args.action, args.dba_file, check=check,
+                            creating_login=check and args.action == "install")
+
+    # Check both sides before changing either. Credential ownership lives
+    # outside the installed payload so decommission also works after removal.
+    resources(True)
+    steps = credentials.prepare(mode, args.dba_file, expected_database=database)
+    if args.check:
+        return
+    if args.decommission:
+        credentials.confirm('decommission')
+    if mode == 'provision':
+        for apply in steps:
+            apply()
+    resources(False)
+    if mode == 'revoke':
+        for apply in steps:
+            apply()
+
+
 def main() -> int:
+    if CONTAINER_RESOURCES and sys.argv[2:3] == ["container-resources"]:
+        os.umask(0o077)
+        try:
+            container_lifecycle()
+        except (OSError, ValueError, subprocess.SubprocessError) as error:
+            print(f"Container lifecycle failed: {error}", file=sys.stderr)
+            return 1
+        return 0
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("action", choices=("install", "upgrade", "uninstall", "restart"))
     args = parser.parse_args()

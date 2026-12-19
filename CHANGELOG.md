@@ -16,8 +16,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Summary
+
+BMDynIP can run as one non-root K3s pod on either worker. Its schedule,
+DNS history and last successful submission follow it through shared MariaDB.
+
 ### Added
 
+- Publish a tested release image to BMConHub and provision the database
+  and credentials independently. Access the private UI by port forwarding.
 - Pin BMForge guidance for container publishing, installation, credentials
   and MariaDB connections.
 

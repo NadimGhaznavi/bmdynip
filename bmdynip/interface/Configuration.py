@@ -1,6 +1,7 @@
 """Read application configuration and resolve declared component paths."""
 
 import json
+import os
 from pathlib import Path
 import re
 
@@ -8,6 +9,10 @@ from bmdynip.constants.DBMDynIP import DBMDynIP
 
 
 class Configuration:
+    @staticmethod
+    def container() -> bool:
+        return os.environ.get("BMDYNIP_CONTAINER") == "1"
+
     @staticmethod
     def component(name: str) -> Path:
         return Path(DBMDynIP.INSTALL_DIR) / dict(DBMDynIP.CMDB_COMPONENTS)[name]
