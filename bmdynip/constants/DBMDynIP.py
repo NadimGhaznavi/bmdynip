@@ -4,11 +4,11 @@ from typing import Final
 
 
 class DBMDynIP:
-    VERSION: Final[str] = "3.0.1"
+    VERSION: Final[str] = "3.0.2"
     CMDB_TYPE: Final[str] = "application"
     CMDB_SUBTYPE: Final[str] = "Dynamic DNS Service"
     CMDB_SUPPLIER: Final[str] = "Nadim-Daniel"
-    CMDB_CODENAME: Final[str] = "Burgundy"
+    CMDB_CODENAME: Final[str] = "Cerulean"
     CMDB_COMPONENTS: Final[tuple[tuple[str, str], ...]] = (
         ("Configuration", "conf"),
         ("Saved state", "data"),

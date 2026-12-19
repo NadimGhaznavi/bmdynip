@@ -356,6 +356,15 @@ class InstallationTests(TemporaryFiles):
         database = patch.object(installer.DatabaseProvisioning, "provision")
         database.start()
         self.addCleanup(database.stop)
+        for name, value in (("DATABASE_ENV", str(self.root / "etc/bmdynip/database.env")),
+                            ("CREDENTIALS_FILE", str(self.root / "etc/bmdynip/auto.env")),
+                            ("CRON_FILE", str(self.root / "cron"))):
+            constant = patch.object(DBMDynIP, name, value)
+            constant.start()
+            self.addCleanup(constant.stop)
+        database_root = patch.object(installer.DatabaseProvisioning, "_require_root")
+        database_root.start()
+        self.addCleanup(database_root.stop)
 
     @staticmethod
     def stage_dependencies(target):
@@ -441,7 +450,8 @@ class InstallationTests(TemporaryFiles):
             with zipfile.ZipFile(executable) as archive:
                 self.assertFalse(any(name.endswith("auto.env") for name in archive.namelist()))
             installer.uninstall()
-            self.assertEqual(credential.read_bytes(), original)
+            self.assertFalse(credential.exists())
+            self.assertTrue((self.root / ".godaddy-cli").exists())
 
     def test_install_does_not_require_a_separate_pat_file(self):
         credential = self.root / "etc/bmdynip/auto.env"
@@ -540,7 +550,53 @@ class InstallationTests(TemporaryFiles):
             Credentials.provision(directory / "new.env", source)
         source.assert_not_called()
 
-    def test_install_reinstall_uninstall_preserve_configuration_and_data(self):
+    def test_uninstall_cleans_previous_uninstall_leftovers_without_touching_other_files(self):
+        db = Path(DBMDynIP.DATABASE_ENV)
+        db.parent.mkdir(parents=True)
+        db.write_text("DB_HOST=remote.example\nDB_PORT=3306\nDB_NAME=bmdynip\n"
+                      "DB_USER=bmdynip\nDB_PASSWORD=test-only\n")
+        db.chmod(0o600)
+        other = db.parent / "unrelated"
+        other.touch()
+        pat = Path(DBMDynIP.CREDENTIALS_FILE)
+        pat.symlink_to(self.root / ".godaddy-cli")
+        root = self.root / "prod"
+        (root / "conf").mkdir(parents=True)
+        (root / "conf/bmdynip.json").touch()
+        with patch.object(DBMDynIP, "INSTALL_DIR", str(root)), \
+                patch.object(installer.DatabaseProvisioning, "_run") as sql, \
+                patch("sys.stdout", new=io.StringIO()) as output:
+            installer.uninstall()
+        sql.assert_not_called()
+        self.assertIn("externally configured", output.getvalue())
+        self.assertFalse(root.exists())
+        self.assertEqual(list(db.parent.iterdir()), [other])
+        self.assertTrue((self.root / ".godaddy-cli").exists())
+
+    def test_uninstall_rejects_symlinked_state_before_stopping_service(self):
+        elsewhere = self.root / "elsewhere"
+        elsewhere.mkdir()
+        (self.root / "data").symlink_to(elsewhere, target_is_directory=True)
+        self.service.touch()
+        with self.assertRaisesRegex(ValueError, "symlinked"):
+            installer.uninstall()
+        self.systemctl.assert_not_called()
+        self.assertEqual(list(elsewhere.iterdir()), [])
+
+    def test_uninstall_failure_leaves_files_for_retry(self):
+        db = Path(DBMDynIP.DATABASE_ENV)
+        db.parent.mkdir(parents=True)
+        db.touch()
+        with patch.object(installer.DatabaseProvisioning, "remove_local",
+                          side_effect=ValueError("Database unavailable")), \
+                patch("sys.stdout", new=io.StringIO()) as output, \
+                self.assertRaisesRegex(ValueError, "Database unavailable"):
+            installer.uninstall()
+        self.assertEqual(output.getvalue(), "")
+        self.assertTrue(db.exists())
+        self.assertTrue(Configuration.path().exists())
+
+    def test_reinstall_preserves_configuration_and_data_until_uninstall(self):
         install_root = self.root / "prod"
         cron = self.root / "cron"
         credentials = self.credentials()
@@ -572,20 +628,32 @@ class InstallationTests(TemporaryFiles):
             state = install_root / "data/state.json"
             state.write_text('{"ip":"8.8.8.8","records":[]}\n')
             installer.install()
-            installer.uninstall()
-            installer.uninstall()
+            self.assertEqual(config.read_text(), custom_config)
+            self.assertEqual(state.read_text(), '{"ip":"8.8.8.8","records":[]}\n')
+            self.assertTrue(credentials.exists())
+            db = Path(DBMDynIP.DATABASE_ENV)
+            db.parent.mkdir(parents=True)
+            db.write_text("DB_HOST=127.0.0.1\nDB_PORT=3306\nDB_NAME=bmdynip\n"
+                          "DB_USER=bmdynip\nDB_PASSWORD=test-only\nDB_SOCKET=/tmp/test.sock\n")
+            db.chmod(0o600)
+            with patch.object(installer.DatabaseProvisioning, "_run",
+                              return_value=Mock(stdout="/tmp/test.sock\n")) as sql:
+                installer.uninstall()
+                installer.uninstall()
+            self.assertEqual(sql.call_count, 2)
+            self.assertFalse(db.parent.exists())
+            self.assertFalse(install_root.exists())
             self.assertFalse(executable.exists())
             self.assertFalse(web_executable.exists())
             self.assertFalse(self.service.exists())
             self.systemctl.assert_any_call("disable", "--now", self.service.name)
             self.assertFalse(cron.exists())
-            self.assertEqual(config.read_text(), custom_config)
-            self.assertEqual(state.read_text(), '{"ip":"8.8.8.8","records":[]}\n')
-            self.assertTrue(credentials.exists())
+            self.assertFalse(credentials.exists())
             installer.install()
             self.assertTrue(executable.exists())
             self.assertTrue(cron.exists())
-            self.assertEqual(config.read_text(), custom_config)
+            self.assertEqual(Configuration.domain(config), "osoyalce.com")
+            self.assertFalse(state.exists())
 
     def check_web_archive(self, executable):
         with socket.socket() as listener:

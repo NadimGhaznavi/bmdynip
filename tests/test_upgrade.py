@@ -83,6 +83,7 @@ class UpgradeDeploymentTests(unittest.TestCase):
             "WEB_SERVICE_FILE": str(self.root / "bmdynip-web.service"),
             "CRON_FILE": str(self.root / "cron"),
             "CREDENTIALS_FILE": str(self.root / "auto.env"),
+            "DATABASE_ENV": str(self.root / "etc/bmdynip/database.env"),
             "GODADDY_CLI": "/usr/bin/true",
         }.items():
             self.stack.enter_context(patch.object(DBMDynIP, name, value))
@@ -232,10 +233,9 @@ class UpgradeDeploymentTests(unittest.TestCase):
         with zipfile.ZipFile(root / "bin/bmdynip") as bundle:
             self.assertEqual(constants.read_bytes(), bundle.read("bmdynip/constants/DBMDynIP.py"))
         self.assertEqual(root.stat().st_mode & 0o777, 0o755)
-        installer.uninstall()
-        self.assertFalse(constants.exists())
-        self.assertTrue((root / "conf/bmdynip.json").exists())
-        self.assertTrue((root / "data").is_dir())
+        with patch.object(installer.DatabaseProvisioning, "_require_root"):
+            installer.uninstall()
+        self.assertFalse(root.exists())
 
     def test_stop_failure_prevents_deployment(self):
         self.control.side_effect = subprocess.CalledProcessError(1, "systemctl stop")

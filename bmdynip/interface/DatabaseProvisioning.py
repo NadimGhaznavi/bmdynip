@@ -1,4 +1,4 @@
-"""Provision protected MariaDB credentials and apply the application schema."""
+"""Manage the native installation's MariaDB database and account."""
 
 import fcntl
 import hashlib
@@ -37,13 +37,46 @@ class DatabaseProvisioning:
             # Client diagnostics may contain SQL or credentials; keep them out of output.
             raise ValueError(message) from None
 
-    def _create_local(self):
+    @staticmethod
+    def _local_names() -> tuple[str, str]:
         database = dict(DBMDynIP.CMDB_DATABASES)["BMDynIP"]
         user = DBMDynIP.DATABASE_USER
         if not all(re.fullmatch(r"[A-Za-z0-9_]+", value) for value in (database, user)):
             raise ValueError("Local database and account names must contain letters, digits, or underscores.")
         if user == "root" or database in {"mysql", "sys", "information_schema", "performance_schema"}:
             raise ValueError("Provisioning requires an application database and account.")
+        return database, user
+
+    def _admin_arguments(self):
+        arguments = ["--no-defaults", "--user=root", "--protocol=socket", "--batch", "--skip-column-names"]
+        if self.admin_socket:
+            arguments.append("--socket=" + self.admin_socket)
+        return arguments
+
+    def remove_local(self) -> bool:
+        """Only retire the database and localhost login provisioned by the native installer."""
+        self._require_root()
+        if self.credentials.is_symlink() or self.credentials.parent.is_symlink():
+            raise ValueError("Database credential file and directory must not be symlinks.")
+        if not self.credentials.exists():
+            return False
+        values = DatabaseEnvironment.read(self.credentials)
+        database, user = self._local_names()
+        if (values["DB_NAME"] != database or values["DB_USER"] != user
+                or values["DB_HOST"] != "127.0.0.1" or "DB_SOCKET" not in values):
+            return False
+        arguments = self._admin_arguments()
+        message = ("Could not remove the local BMDynIP database and account. "
+                   "Check MariaDB root socket access and retry uninstall.")
+        socket = self._run(arguments, "SELECT @@socket;", message).stdout.strip()
+        if socket != values["DB_SOCKET"]:
+            raise ValueError("Local MariaDB socket differs from the installed database settings.")
+        sql = f"DROP DATABASE IF EXISTS `{database}`; DROP USER IF EXISTS '{user}'@'localhost';"
+        self._run(arguments, sql, message)
+        return True
+
+    def _create_local(self):
+        database, user = self._local_names()
         password = secrets.token_hex(32)
         digest = hashlib.sha1(hashlib.sha1(password.encode()).digest()).hexdigest().upper()
         sql = f"""
@@ -53,10 +86,7 @@ ALTER USER '{user}'@'localhost' IDENTIFIED VIA mysql_native_password USING '*{di
 GRANT SELECT, INSERT, UPDATE, DELETE, CREATE, ALTER, INDEX, REFERENCES ON `{database}`.* TO '{user}'@'localhost';
 SELECT @@socket;
 """
-        arguments = ["--no-defaults", "--user=root", "--protocol=socket", "--batch", "--skip-column-names"]
-        if self.admin_socket:
-            arguments.append("--socket=" + self.admin_socket)
-        result = self._run(arguments, sql,
+        result = self._run(self._admin_arguments(), sql,
                            "Could not provision the local MariaDB database. Ensure MariaDB is running "
                            "and root can connect with mariadb --no-defaults --user=root --protocol=socket.")
         socket = result.stdout.strip()
