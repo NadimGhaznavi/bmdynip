@@ -50,8 +50,9 @@ kubectl -n bmdynip create secret generic bmdynip-godaddy \
 ## 3. Uninstall the old release on Wintermute
 
 As **root on Wintermute**, run these commands from the BMDynIP checkout.
-Uninstalling stops the web service and cron job. It leaves the old database
-and GoDaddy records intact.
+Back up any legacy data you need first. [Uninstalling]({{ site.baseurl }}{% link pages/uninstall.md %})
+removes the native installation, its local database and its credential files.
+GoDaddy DNS records remain intact.
 
 ```sh
 (

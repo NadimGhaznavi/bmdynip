@@ -86,9 +86,12 @@ succeed; failed updates MUST preserve the previous successful state so the next
 run retries the configured records.
 
 Installation MUST include all application modules in the executable archive.
-Reinstallation and uninstallation MUST preserve configuration, saved data,
-and credentials. Configuration and credential files MUST have restrictive
-permissions. The application and cron job MUST run as root.
+Reinstallation and upgrades MUST preserve configuration, saved data,
+and credentials. Native uninstall MUST remove the legacy installation,
+its configuration, saved data, installed credentials and installer-managed
+local MariaDB database and account. It MUST leave external resources intact.
+Configuration and credential files MUST have restrictive permissions.
+The application and cron job MUST run as root.
 
 ## Documentation
 

@@ -16,6 +16,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- Legacy `scripts/uninstall.sh` now permanently removes configuration, saved
+  data, installed credential files and the installer-managed local MariaDB
+  database and account. Run it again to clean up files left by older releases.
+
 ## [3.0.1] - 2026-12-19 @ 12:46
 
 ### Summary

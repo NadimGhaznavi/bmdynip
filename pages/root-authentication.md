@@ -31,8 +31,8 @@ environment credentials, make them available to both the Web UI service and cron
 runner; variables exported in an interactive shell do not automatically reach them.
 Keep tokens out of command arguments, cron entries, service logs, and the repository.
 
-BMDynIP does not read `$HOME/.godaddy-cli` or `/etc/bmdynip/auto.env`. Existing
-copies are preserved during installation, upgrades, and uninstallation.
+Installation and upgrades leave `$HOME/.godaddy-cli` and `/etc/bmdynip/auto.env`
+alone. The legacy uninstall deletes only the BMDynIP copy in `/etc/bmdynip/`.
 
 ## Issues and Workarounds
 
