@@ -1,0 +1,8 @@
+
+**The Wintermute → Neuromancer sequence matches the implementation.** The documented 3.0.0 workaround fixes the launcher’s `update` argument error, and all eight K3s handoff tests passed. I found three checks worth tightening before relying on the procedure:
+
+1. **Before `uninstalling the native service`, verify the deployment prerequisites.** The `build command` doesn’t specify a platform. The image must run on Wintermute, Neuromancer, and Islands, and the copied `gddy` binary must match its Linux architecture. Also confirm the initial slot doesn’t already exist: the guide stops the native service *before* attempting to create that directory.
+2. **In `step 5`, `Current` does not prove the new updater worked.** It `only compares the DNS answer with the expected IP`. Since uninstall preserves the existing DNS records, all three can show `Current` even if the new token cannot write. After adding the third hostname, also look for **“Saved submitted update state for 3 hostname(s)”** in the activity log.
+3. **In `step 6`, require `operation.phase` to be `complete`.** Placement and pod readiness can both show Neuromancer before the controller finishes checking the stable URL on Islands. The `controller` marks the move complete only after that check passes. Its preflight also requires both peers to have the same public IPv4 address.
+
+The shell examples parse and the documentation links resolve. This was a local validation, not a live deployment. Nothing was changed in the checkout, cluster, or DNS.

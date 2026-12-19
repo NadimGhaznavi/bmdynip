@@ -2,6 +2,7 @@
 
 import argparse
 from contextlib import closing
+from datetime import datetime
 import json
 import logging
 import re
@@ -15,6 +16,8 @@ from pathlib import Path
 
 from bmdynip.constants.DBMDynIP import DBMDynIP
 from bmdynip.app.database import open_database
+from bmdynip.container.interface.RuntimeDb import ScheduleDb
+from bmdynip.interface.Credentials import Credentials
 from bmdynip.interface.Configuration import Configuration
 from bmdynip.interface.Network import Network
 from bmdynip.interface.DnsRecordDb import DnsRecordDb
@@ -121,9 +124,9 @@ class ControlHandler(BaseHTTPRequestHandler):
             self.respond(200, {'schedule': values})
         except (ValueError, UnicodeError) as error:
             self.respond(400 if mutating else 503, {'error': str(error)})
-        except OSError:
-            logging.exception('Could not access the runner cron entry')
-            self.respond(503, {'error': 'Could not access the runner cron entry. Check the service log and retry.'})
+        except (OSError, MySQLError):
+            logging.error('Could not access the runner schedule')
+            self.respond(503, {'error': 'Could not access the runner schedule. Check the service log and retry.'})
 
     def api(self, operation, identity=None):
         if operation in ('add', 'remove') and not self.allow_write():
@@ -229,14 +232,27 @@ class DrainingHTTPServer(ThreadingHTTPServer):
         previous = signal.signal(signal.SIGTERM, stop)
         self.timeout = poll_interval
         try:
+            last_minute = None
             while not stopping:
-                self.handle_request()
+                if isinstance(self.runner_schedule, ScheduleDb):
+                    now = datetime.now().astimezone()
+                    minute = int(now.timestamp()) // 60
+                    if minute != last_minute:
+                        last_minute = minute
+                        try:
+                            if self.runner_schedule.claim(now) and not stopping:
+                                self.start_runner()
+                        except (OSError, ValueError, MySQLError):
+                            logging.error("Scheduled runner unavailable. Retrying next minute.")
+                if not stopping:
+                    self.handle_request()
         finally:
             signal.signal(signal.SIGTERM, previous)
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--version", action="version", version=DBMDynIP.VERSION)
     parser.add_argument("--host")
     parser.add_argument("--port", type=int)
     parser.add_argument("--drain-on-term", action="store_true")
@@ -250,12 +266,17 @@ def main() -> None:
         parser.error(str(error))
     state_directory = Configuration.component("Saved state")
     messages = StatusMessages(state_directory / DBMDynIP.STATUS_MESSAGES_FILE)
-    listener = DrainingHTTPServer if args.drain_on_term else ThreadingHTTPServer
+    schedule = RunnerSchedule()
+    if Configuration.container():
+        Credentials.mounted(DBMDynIP.CLUSTER_PAT, r"gd_pat_\S+")
+        schedule = ScheduleDb(open_database)
+        schedule.read()
+    listener = DrainingHTTPServer if args.drain_on_term or Configuration.container() else ThreadingHTTPServer
     with closing(RunnerProcess(messages)) as runner, listener((host, port), ControlHandler) as server:
         server.db_factory = open_database
         server.domain = Configuration.domain(Configuration.path())
         server.state_directory = state_directory
-        server.runner_schedule = RunnerSchedule()
+        server.runner_schedule = schedule
         server.start_runner = runner.start
         print(f"BMDynIP Web UI: http://{host}:{server.server_port}/", flush=True)
         try:

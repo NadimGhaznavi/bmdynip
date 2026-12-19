@@ -13,6 +13,18 @@ from bmdynip.constants.DBMDynIP import DBMDynIP
 
 class Credentials:
     @staticmethod
+    def mounted(path: str, pattern: str) -> str:
+        """Kubernetes projects read-only secrets via atomic symlinks."""
+        secret = Path(path)
+        info = secret.stat()
+        if not stat.S_ISREG(info.st_mode) or info.st_mode & 0o007 or info.st_size > 4096:
+            raise ValueError("Invalid mounted credential permissions or size.")
+        value = secret.read_text().strip()
+        if not re.fullmatch(pattern, value):
+            raise ValueError("Invalid mounted credential format.")
+        return value
+
+    @staticmethod
     def godaddy() -> str:
         """Read the installing user's protected gddy PAT source file."""
         return Credentials.import_token(Path.home() / DBMDynIP.GODADDY_CREDENTIAL_NAME)

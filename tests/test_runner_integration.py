@@ -187,7 +187,7 @@ class LiveRunnerTests(LiveControlFixture):
         self.assertNotIn('private diagnostics', self.stderr.getvalue())
         self.dns.assert_not_called()
 
-    def test_add_launches_background_runner_and_updates_live_status(self):
+    def test_add_launches_k3s_update_and_updates_live_status(self):
         executable = self.runtime / 'bin/bmdynip'
         executable.parent.mkdir()
         dns_calls = self.root / 'dns-calls'
@@ -207,13 +207,17 @@ from bmdynip.activity.sources.NetworkSource import NetworkSource
 from bmdynip.activity.sources.HostSource import HostSource
 from bmdynip.interface.PublicIpService import PublicIpService
 from bmdynip.interface.GoDaddyCli import GoDaddyCli
+from deploy.k3s import runtime
 NetworkSource.collect = lambda self: {{'address': '192.0.2.10', 'gateway': '192.0.2.1', 'interface': 'test0', 'mac': None, 'gateway_mac': None}}
 HostSource.collect = lambda self: {{'hostname': 'test-host', 'system': {{'ID': 'test'}}}}
 PublicIpService.current_address = lambda self: IPv4Address('8.8.8.8')
 GoDaddyCli.replace = lambda self, record: Path({str(dns_calls)!r}).write_text(record.name)
 runner = importlib.import_module('bmdynip.app.main')
 runner.os = SimpleNamespace(geteuid=lambda: 0, umask=lambda value: None)
-raise SystemExit(runner.main())
+runtime.ADMISSION = Path({str(self.root / 'admission')!r})
+runtime.DRAINING = Path({str(self.root / 'draining')!r})
+sys.argv = ['runtime.py', 'update']
+raise SystemExit(runtime.main())
 ''')
         executable.chmod(0o755)
         process = RunnerProcess(StatusMessages(self.server.state_directory / DBMDynIP.STATUS_MESSAGES_FILE))

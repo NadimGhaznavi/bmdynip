@@ -1,4 +1,4 @@
 #!/usr/bin/env bash
 set -euo pipefail
 cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.."
-exec /usr/bin/python3 scripts/install.py uninstall "$@"
+exec /usr/bin/python3 -IB scripts/install.py uninstall "$@"

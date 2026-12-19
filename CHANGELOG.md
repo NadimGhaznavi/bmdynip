@@ -16,10 +16,30 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Summary
+
+BMDynIP can run as one non-root K3s pod on either worker. Its schedule,
+DNS history and last successful submission follow it through shared MariaDB.
+
+### Added
+
+- Publish a tested release image to BMConHub and provision the database
+  and credentials independently. Access the private UI by port forwarding.
+- Pin BMForge guidance for container publishing, installation, credentials
+  and MariaDB connections.
+
 ### Changed
 
+- Refresh the BMForge skill manager and troubleshooting references.
 - The K3s installation guide now covers the first move from Wintermute to
   Neuromancer and verifies the three hostnames on the destination.
+- New K3s installations start with a fresh database instead of importing a
+  legacy SQL dump at startup.
+
+### Fixed
+
+- Scheduled and Web UI-triggered DNS updates on K3s now run without a manual
+  source edit before building the image.
 
 ## [3.0.0] - 2026-12-12 @ 08:21
 
