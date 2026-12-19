@@ -8,6 +8,7 @@ import sys
 from bmdynip.activity.UpdatePublicIp import UpdatePublicIp
 from bmdynip.activity.DiscoveryCoordinator import DiscoveryCoordinator
 from bmdynip.app.database import open_database
+from bmdynip.container.interface.RuntimeDb import SubmissionDb
 from bmdynip.constants.DBMDynIP import DBMDynIP
 from bmdynip.interface.Configuration import Configuration
 from bmdynip.interface.GoDaddyCli import GoDaddyCli
@@ -23,7 +24,11 @@ def main() -> int:
     parser = argparse.ArgumentParser(description="Update configured GoDaddy A records to this host's public IPv4.")
     parser.add_argument("--version", action="version", version=DBMDynIP.VERSION)
     parser.parse_args()
-    if os.geteuid() != 0:
+    return run_update()
+
+
+def run_update() -> int:
+    if not Configuration.container() and os.geteuid() != 0:
         print("BMDynIP must run as root.", file=sys.stderr)
         return 1
     os.umask(0o077)
@@ -47,8 +52,9 @@ def main() -> int:
                     audit.observe(public_ip.current_address())
                     messages.append('Public IPv4 observed; no hostnames to update.')
                     return 0
-                messages.append('Using root\'s configured gddy authentication.')
-                UpdatePublicIp(public_ip, GoDaddyCli(), state, audit, messages).run(records)
+                messages.append('Using configured gddy authentication.')
+                submitted = SubmissionDb(db) if Configuration.container() else state
+                UpdatePublicIp(public_ip, GoDaddyCli(), submitted, audit, messages).run(records)
                 messages.append('Runner complete.')
             finally:
                 db.close()
@@ -61,3 +67,7 @@ def main() -> int:
         print(f"BMDynIP: {error}", file=sys.stderr)
         return 1
     return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

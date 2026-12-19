@@ -1,0 +1,23 @@
+{
+  "project": "NadimGhaznavi/bmdynip",
+  "repository": "bmdynip",
+  "platform": "linux/amd64",
+  "test": [
+    "sh",
+    "scripts/test-release.sh"
+  ],
+  "smoke": [
+    "--version"
+  ],
+  "config": {
+    "domain": "osoyalce.com"
+  },
+  "database": {
+    "name": "bmdynip",
+    "host": "db.lab.osoyalce.com",
+    "account_hosts": [
+      "192.168.0.106",
+      "192.168.0.239"
+    ]
+  }
+}

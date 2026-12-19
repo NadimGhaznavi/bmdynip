@@ -1,5 +1,5 @@
 ---
-title: Deploy BMDynIP on Wintermute and move it to Neuromancer
+title: Build and Deploy a BMDynIP 
 author_profile: true
 layout: single
 ---
@@ -17,10 +17,6 @@ Islands for the migration controller.
 
 From the BMDynIP checkout, use a shell with Docker Buildx, Python 3, `jq`
 and `kubectl`. Keep this shell open for steps 2, 4 and 6.
-
-**For 3.0.0**, add `sys.argv.pop()` immediately before `sys.exit(runner())`
-in `deploy/k3s/runtime.py`. This lets the updater accept the launcher's
-`update` command.
 
 Set `repo` to a registry path you can push to and all three nodes can pull from.
 
@@ -99,7 +95,9 @@ the next name.
 - `count`
 - `snake`
 
-Wait until all three rows show **Current**.
+After adding the third hostname, check the activity log for
+**Saved submitted update state for 3 hostname(s)**. Then wait until all
+three rows show **Current**.
 
 ## 6. Move BMDynIP to Neuromancer
 

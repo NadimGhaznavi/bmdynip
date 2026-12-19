@@ -4,11 +4,11 @@ from typing import Final
 
 
 class DBMDynIP:
-    VERSION: Final[str] = "3.0.0"
+    VERSION: Final[str] = "3.0.1"
     CMDB_TYPE: Final[str] = "application"
     CMDB_SUBTYPE: Final[str] = "Dynamic DNS Service"
     CMDB_SUPPLIER: Final[str] = "Nadim-Daniel"
-    CMDB_CODENAME: Final[str] = "Magma"
+    CMDB_CODENAME: Final[str] = "Burgundy"
     CMDB_COMPONENTS: Final[tuple[tuple[str, str], ...]] = (
         ("Configuration", "conf"),
         ("Saved state", "data"),
@@ -25,6 +25,10 @@ class DBMDynIP:
     CREDENTIALS_FILE: Final[str] = "/etc/bmdynip/auto.env"
     ROOT_CREDENTIALS_FILE: Final[str] = "/root/.godaddy-cli"
     GODADDY_CREDENTIAL_NAME: Final[str] = ".godaddy-cli"
+    CLUSTER_HOST: Final[str] = "db.lab.osoyalce.com"
+    CLUSTER_CA: Final[str] = "/etc/ipa/ca.crt"
+    CLUSTER_PASSWORD: Final[str] = "/run/secrets/bmdynip-database/value"
+    CLUSTER_PAT: Final[str] = "/run/secrets/bmdynip-godaddy/value"
     DATABASE_ENV: Final[str] = "/etc/bmdynip/database.env"
     DATABASE_USER: Final[str] = "bmdynip"
     MARIADB: Final[str] = "/usr/bin/mariadb"

@@ -106,6 +106,7 @@ try {
   assert(contains('newhost.example.test'), 'Hostname survives reload');
   const deleteButton = () => [...node('#hostname-rows').querySelectorAll('tr')]
     .find(row => row.textContent.includes('newhost.example.test')).querySelector('button');
+  deleteButton().focus();
   deleteButton().click();
   await wait(() => node('#delete-dialog').open, 'delete confirmation');
   await new Promise(resolve => setTimeout(resolve, 5500));
