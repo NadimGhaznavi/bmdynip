@@ -13,7 +13,7 @@ from bmdynip.entity.DnsRecord import DnsRecord
 class GoDaddyCli:
     def replace(self, record: DnsRecord) -> None:
         common = [record.domain, "--type", "A", "--name", record.name,
-                  "--env", "prod", "--timeout", "60s"]
+                  "--env", "prod", "--timeout", f"{DBMDynIP.DNS_COMMAND_TIMEOUT}s"]
         delete = [DBMDynIP.GODADDY_CLI, "dns", "delete", *common]
         add = [DBMDynIP.GODADDY_CLI, "dns", "add", *common, "--data", str(record.address)]
         # The runner already runs separately from the Web UI. Finish each command
@@ -23,4 +23,5 @@ class GoDaddyCli:
             token = Credentials.mounted(DBMDynIP.CLUSTER_PAT, r"gd_pat_\S+")
             options["env"] = dict(os.environ, GDDY_PAT=token)
         for command in (delete, add):
-            subprocess.run(command, stdin=subprocess.DEVNULL, check=True, timeout=65, **options)
+            subprocess.run(command, stdin=subprocess.DEVNULL, check=True,
+                           timeout=DBMDynIP.DNS_PROCESS_TIMEOUT, **options)

@@ -11,7 +11,7 @@ import subprocess
 import sys
 import tempfile
 
-BMFORGE_COMPONENT = {"id": "bmforge.containerization", "spec_version": "0.3.0"}
+BMFORGE_COMPONENT = {"id": "bmforge.containerization", "spec_version": "0.7.0"}
 ROOT = Path(__file__).resolve().parent.parent
 REGISTRY = "registry.lab.osoyalce.com"
 RUNBOOK = "docs/container.md"
@@ -68,8 +68,11 @@ def recipe(root):
     for key in ("test", "smoke"):
         require(isinstance(cfg[key], list) and cfg[key] and
                 all(isinstance(x, str) and x for x in cfg[key]), f"Invalid {key} argument list")
-    require(isinstance(cfg["config"], dict), "Expected a non-secret config object")
     db = cfg["database"]
+    if cfg["config"] is None:
+        require(db is None, "A stateless container requires database: null")
+    else:
+        require(isinstance(cfg["config"], dict), "Expected a non-secret config object or null")
     if db is not None:
         require(set(db) == {"name", "host", "account_hosts"} and
                 re.fullmatch(r"[a-z][a-z0-9]{0,62}", db["name"]) and
@@ -80,15 +83,16 @@ def recipe(root):
     return cfg
 
 
-def run(*args, cwd=None, capture=False, timeout=120):
-    result = subprocess.run(args, cwd=cwd, text=True, check=True, timeout=timeout,
+def run(*args, cwd=None, capture=False, timeout=120, umask=-1):
+    result = subprocess.run(args, cwd=cwd, text=True, check=True, timeout=timeout, umask=umask,
                             stdout=subprocess.PIPE if capture else None)
     return result.stdout.strip() if capture else None
 
 
 def checkout(project, tag, src):
+    # Only Git creates the image payload. Its parent directory stays private.
     run("git", "clone", "--depth", "1", "--branch", tag, "--",
-        f"https://github.com/{project}.git", src)
+        f"https://github.com/{project}.git", src, umask=0o022)
     commit = run("git", "rev-parse", "--verify", f"refs/tags/{tag}^{{commit}}", cwd=src, capture=True)
     require(run("git", "rev-parse", "HEAD", cwd=src, capture=True) == commit and
             not run("git", "status", "--porcelain", cwd=src, capture=True),
@@ -209,9 +213,15 @@ def database_plan(db, dba, identity, remove, creating_login=False):
     return client, statements
 
 
-def resources(cfg, action, dba_file, *, check, creating_login=False):
-    remove = action == "uninstall"
+def resources(cfg, action, dba_file, *, check):
+    remove = action == "deprovision"
     repo, db = cfg["repository"], cfg["database"]
+    require(not dba_file or db, "Unexpected --dba-file without a database")
+    if cfg["config"] is None:
+        if check:
+            print("No persistent container resources")
+        return
+
     root = Path.home() / ".local/share/bmcontainers" / repo
     identity = json.dumps([cfg["project"], repo, db], sort_keys=True)
     marker = root / ".bmforge-owner"
@@ -219,13 +229,11 @@ def resources(cfg, action, dba_file, *, check, creating_login=False):
     settings = conf / f"{repo}.json"
     require(root.resolve() == root and not root.is_symlink(), "Refusing redirected resource path")
     if dba_file:
-        require(db, "Unexpected --dba-file for a filesystem-only project")
         require(not dba_file.absolute().is_relative_to(root)
                 and not dba_file.resolve().is_relative_to(root),
                 "Credentials must live outside the provisioned tree")
-    if action == "upgrade":
-        require(root.exists(), "No installation to upgrade")
-    if root.exists():
+    if root.exists() or action == "verify":
+        require(root.is_dir(), f"Missing or invalid resource directory {root}")
         require(marker.is_file() and not marker.is_symlink() and marker.read_text() == identity,
                 f"Unowned resource directory {root}")
         if remove:
@@ -238,15 +246,19 @@ def resources(cfg, action, dba_file, *, check, creating_login=False):
         else:
             for path in (conf, data, settings):
                 require(not path.is_symlink(), f"Refusing symlink {path}")
+            if action == "verify":
+                require(conf.is_dir() and data.is_dir() and settings.is_file(),
+                        f"Missing or invalid configuration or data path under {root}")
+                return
             require(all(not path.exists() or path.is_dir() for path in (conf, data)) and
                     (not settings.exists() or settings.is_file()), "Invalid configuration or data path")
-    if db and action != "upgrade":
-        client, statements = database_plan(db, dba_file, identity, remove, creating_login)
+    if db:
+        client, statements = database_plan(db, dba_file, identity, remove, creating_login=check)
         print(f"Database {db['name']} on {db['host']}")
         for statement in statements:
             print("  ", statement.split(" VALUES")[0])
     print(f"{'Would ' if check else ''}{action} {root}", flush=True)
-    if check or action == "upgrade":
+    if check:
         return
     if db:
         for statement in statements:
@@ -269,32 +281,58 @@ def resources(cfg, action, dba_file, *, check, creating_login=False):
     settings.chmod(0o600)
 
 
+def manage_resources(cfg, args):
+    # Isolated Python omits the script directory. Load only the project's helper.
+    helper = ROOT / "scripts/credentials.py"
+    require(helper.is_file() and not helper.is_symlink(), "Expected project scripts/credentials.py")
+    sys.path.insert(0, str(helper.parent))
+    import credentials
+
+    require(cfg["repository"] == credentials.PROJECT, "Container repository and credential project differ")
+    if args.action == "verify":
+        resources(cfg, "verify", None, check=True)
+        credentials.prepare("verify", expected_database=cfg["database"])
+        print("Verified declared credential delivery and local container resources")
+        return
+    provision = args.action == "provision"
+    mode = "provision" if provision else "retain"
+    if args.decommission:
+        mode = "revoke"
+    resources(cfg, args.action, args.dba_file, check=True)
+    steps = credentials.prepare(mode, args.dba_file, expected_database=cfg["database"])
+    if args.check:
+        return
+    if args.decommission:
+        credentials.confirm("decommission")
+    if provision:
+        for apply in steps:
+            apply()
+    resources(cfg, args.action, args.dba_file, check=False)
+    if args.decommission:
+        for apply in steps:
+            apply()
+
+
 def main():
     parser = argparse.ArgumentParser()
     actions = parser.add_subparsers(dest="action", required=True)
     publisher = actions.add_parser("publish", help="Build and publish an existing GitHub release")
     publisher.add_argument("tag")
-    action = actions.add_parser("provision", help="Prepare resources for an existing login")
-    action.add_argument("--check", action="store_true", help="Read-only preflight")
-    action.add_argument("--dba-file", type=Path, help="Private MariaDB client options")
+    actions.add_parser("verify", help="Check existing resources and credential delivery without DBA access")
+    provision = actions.add_parser("provision", allow_abbrev=False)
+    provision.set_defaults(decommission=False)
+    deprovision = actions.add_parser("deprovision", allow_abbrev=False)
+    deprovision.add_argument("--decommission", action="store_true", help="Also retire owned credentials")
+    for action in (provision, deprovision):
+        action.add_argument("--check", action="store_true", help="Read-only preflight")
+        action.add_argument("--dba-file", type=Path, help="Private MariaDB client options")
     args = parser.parse_args()
     os.umask(0o077)
     cfg = recipe(ROOT)
     if args.action == "publish":
         publish(cfg, args.tag, os.getenv("BMCONHUB_RECORDER"))
     else:
-        db = cfg["database"]
-        if db:
-            path = ROOT / "credentials.json"
-            require(path.is_file() and not path.is_symlink(), "Missing regular credentials.json")
-            manifest = json.loads(path.read_text(), object_pairs_hook=unique)
-            matches = [item for item in manifest["credentials"].values()
-                       if item["type"] == "mariadb" and item["name"] == db["name"]
-                       and item["host"] == db["host"]]
-            require(manifest["project"] == cfg["repository"] and len(matches) == 1
-                    and account_hosts(matches[0]["account_hosts"]) == db["account_hosts"],
-                    "Declare the exact container database login in credentials.json")
-        resources(cfg, args.action, args.dba_file, check=args.check)
+        manage_resources(cfg, args)
 
 
 if __name__ == "__main__":

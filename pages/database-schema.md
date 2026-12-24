@@ -1,7 +1,9 @@
 ---
-title: Database schema
-author_profile: true
-layout: single
+title: "Database schema"
+lang: en
+locale: en-US
+language_name: English
+translation_key: bmdynip-database-schema
 ---
 
 [Documentation index]({{ site.baseurl }}{% link index.md %})

@@ -18,8 +18,6 @@ class UpdatePublicIp:
         self.messages = messages
 
     def run(self, records: tuple[DnsRecord, ...]) -> bool:
-        if not records:
-            return False
         if self.messages:
             self.messages.append('Checking public IPv4 discovery services.')
         address = self.public_ip.current_address()
@@ -27,13 +25,18 @@ class UpdatePublicIp:
             self.messages.append(f'Public IPv4 discovery services agree on {address}.')
         if self.audit:
             self.audit.observe(address)
-        if self.state.is_current(address, records) and (not self.audit or
-                                                       all(r.address == address for r in records)):
+        if not records:
+            if self.messages:
+                self.messages.append('Public IPv4 observed; no hostnames to update.')
+            return False
+        if self.state.is_current(address, records) and (
+            not self.audit or (all(r.address == address for r in records) and not self.audit.needs_retry())
+        ):
             if self.messages:
                 self.messages.append('All hostnames have been submitted at this address; no DNS update needed.')
             return False
         for record in records:
-            hostname = record.domain if record.name == '@' else record.name + '.' + record.domain
+            hostname = record.hostname
             request = self.audit.begin(record, address) if self.audit else None
             if self.messages:
                 self.messages.append(f'Updating {hostname} A record to {address}.')

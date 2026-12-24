@@ -37,7 +37,12 @@ class DBMDynIP:
     ROUTE_TARGET: Final[str] = "1.1.1.1"
     CRON_FILE: Final[str] = "/etc/cron.d/bmdynip"
     GODADDY_CLI: Final[str] = "/opt/prod/godaddy-cli/gddy"
-    DNS_SHELL: Final[str] = "/bin/sh"
+    DNS_COMMAND_TIMEOUT: Final[int] = 60
+    DNS_PROCESS_TIMEOUT: Final[int] = 65
+    WEB_BODY_LIMIT: Final[int] = 1024
+    PUBLIC_IP_CONNECT_TIMEOUT: Final[int] = 10
+    PUBLIC_IP_REQUEST_TIMEOUT: Final[int] = 20
+    PUBLIC_IP_PROCESS_TIMEOUT: Final[int] = 25
     GETENT: Final[str] = "/usr/bin/getent"
     DNS_LOOKUP_TIMEOUT: Final[int] = 3
     CRON_SCHEDULE: Final[str] = "*/5 * * * *"

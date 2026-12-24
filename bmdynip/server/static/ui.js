@@ -58,6 +58,7 @@ const noHostnames = emptyRow('No hostnames yet. Add a hostname above to get star
 const noMessages = emptyRow('No DNS change history yet.', 3);
 
 function dnsBadge(badge, result) {
+  attribute(badge, 'data-status', result?.status || 'Checking');
   text(badge, result?.status || 'Checking DNS…');
   attribute(badge, 'title', result?.dnsAddresses?.length ? `DNS: ${result.dnsAddresses.join(', ')}` : '');
 }
@@ -133,6 +134,7 @@ function render(data) {
   if (errorRow.hidden !== !data.lastError) errorRow.hidden = !data.lastError;
   text(document.getElementById('worker-error'), data.lastError || '');
   text(document.getElementById('hostname-count'), `${records.length} hostname${records.length === 1 ? '' : 's'}`);
+  toggleClass(connection, 'badge-idle', false);
   text(connection, data.lastError ? 'Update failed' : 'Connected');
   toggleClass(connection, 'badge-error', Boolean(data.lastError));
   text(connectionMessage, 'Live status refreshes every five seconds.');

@@ -13,5 +13,4 @@ class DiscoveryCoordinator:
     def run(self, db) -> int:
         network = self.network.collect()
         host = self.host.collect()
-        with db.transaction():
-            return DiscoveryDb(db).reconcile(network, host)
+        return DiscoveryDb(db).reconcile(network, host)

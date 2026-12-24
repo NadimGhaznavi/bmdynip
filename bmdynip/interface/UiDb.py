@@ -10,6 +10,17 @@ class UiDb:
     def __init__(self, db):
         self.db = db
 
+    def dns_target(self, identity: int) -> tuple[str, str | None] | None:
+        """Read only the registered name and comparison address before a lookup."""
+        with self.db.transaction(read_only=True):
+            record = DnsRecordDb(self.db).find(identity)
+            if record is None:
+                return None
+            tags = TaggedValueDb(self.db)
+            connection = tags.role('wan')
+            current = tags.get(connection, 'publicIpAddress') if connection else None
+            return record.hostname, current or (str(record.address) if record.address else None)
+
     def snapshot(self, domain: str) -> dict:
         with self.db.transaction(read_only=True):
             tags = TaggedValueDb(self.db)
@@ -21,7 +32,7 @@ class UiDb:
                                                       state['lastSubmittedOn'] > state['lastAppliedOn'])
             records = []
             for record in DnsRecordDb(self.db).list_records():
-                hostname = record.domain if record.name == '@' else record.name + '.' + record.domain
+                hostname = record.hostname
                 records.append({'id': record.id, 'name': record.name, 'hostname': hostname,
                                 'address': str(record.address) if record.address else None,
                                 'status': ('Submitted' if submitted else 'Current')

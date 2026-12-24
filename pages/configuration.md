@@ -1,7 +1,9 @@
 ---
-title: Configuration
-author_profile: true
-layout: single
+title: "Configuration"
+lang: en
+locale: en-US
+language_name: English
+translation_key: bmdynip-configuration
 ---
 
 [Documentation index]({{ site.baseurl }}{% link index.md %})

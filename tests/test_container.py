@@ -7,7 +7,7 @@ import os
 from pathlib import Path
 import subprocess
 import unittest
-from unittest.mock import patch
+from unittest.mock import MagicMock, patch
 from uuid import uuid4
 
 from bmdynip.app.database import open_database
@@ -32,6 +32,28 @@ class ContainerTests(unittest.TestCase):
         for key, value in cfg["database"].items():
             self.assertEqual(value, credentials["database"][key])
         self.assertEqual(cfg["database"]["host"], DBMDynIP.CLUSTER_HOST)
+
+    def test_legacy_resource_commands_delegate_to_current_tools(self):
+        for action, target in (("install", "provision"), ("upgrade", "verify"),
+                               ("uninstall", "deprovision")):
+            with self.subTest(action=action):
+                command = ROOT / "scripts" / f"{target}-container.sh"
+                self.assertEqual(command.stat().st_mode & 0o777, 0o755)
+                expected = subprocess.check_output([command, "--help"], text=True, timeout=10)
+                legacy = ROOT / "scripts" / f"{action}.sh"
+                actual = subprocess.check_output([legacy, "container-resources", "--help"],
+                                                 text=True, timeout=10)
+                self.assertIn(f"container_tool.py {target}", expected)
+                self.assertEqual(actual, expected)
+
+    def test_missing_shared_schedule_cannot_report_a_successful_save(self):
+        db = MagicMock()
+        db.query.side_effect = lambda *args: [] if db.execute.called else [
+            {'enabled': 1, 'expression': '* * * * *'}]
+        db.execute.return_value = 0
+        with self.assertRaises(ValueError):
+            ScheduleDb(lambda: db).update(False, '0 * * * *')
+        db.close.assert_called_once()
 
     def test_calendar(self):
         sunday = datetime(2026, 12, 20, 17, 5, tzinfo=timezone.utc)
@@ -72,6 +94,10 @@ class ContainerTests(unittest.TestCase):
         now = datetime(2026, 12, 20, 17, 5, tzinfo=timezone.utc)
         self.assertFalse(schedule.claim(now))
         schedule.update(True, "*/5 * * * *")
+        self.assertEqual(schedule.update(True, "*/5 * * * *"), schedule.read())
+        with self.assertRaises(ValueError):
+            schedule.update(False, "invalid")
+        self.assertTrue(schedule.read()["enabled"])
         self.assertTrue(schedule.claim(now))
         self.assertFalse(ScheduleDb(connection).claim(now))
         address = IPv4Address("192.0.2.1")

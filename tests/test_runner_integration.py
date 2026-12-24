@@ -6,6 +6,7 @@ import io
 from ipaddress import IPv4Address
 import os
 from pathlib import Path
+import subprocess
 import sys
 import time
 import unittest
@@ -16,13 +17,14 @@ from pymysql import OperationalError
 from bmdynip.activity.sources.HostSource import HostSource
 from bmdynip.activity.sources.NetworkSource import NetworkSource
 from bmdynip.constants.DBMDynIP import DBMDynIP
+from bmdynip.container.interface.RuntimeDb import ScheduleDb
 from bmdynip.interface.Credentials import Credentials
 from bmdynip.interface.GoDaddyCli import GoDaddyCli
 from bmdynip.interface.IpState import IpState
 from bmdynip.interface.PublicIpService import PublicIpService
 from bmdynip.interface.RunnerProcess import RunnerProcess
 from bmdynip.interface.StatusMessages import StatusMessages
-from test_control_api import LiveControlFixture
+from test_control_api import LiveControlFixture, ROOT
 
 
 runner = importlib.import_module('bmdynip.app.main')
@@ -137,6 +139,70 @@ class LiveRunnerTests(LiveControlFixture):
         finally:
             db.close()
 
+    def test_interrupted_provider_call_leaves_batch_pending_without_error_log(self):
+        self.add('first')
+        original = self.public_ip.return_value
+        self.assertEqual(runner.main(), 0)
+        self.public_ip.return_value = IPv4Address('1.1.1.1')
+        self.dns.side_effect = KeyboardInterrupt
+        with self.assertRaises(KeyboardInterrupt):
+            runner.main()
+        self.assertIsNone(self.request()[1]['lastError'])
+        self.public_ip.return_value = original
+        self.dns.reset_mock(side_effect=True)
+        self.assertEqual(runner.main(), 0)
+        self.dns.assert_called_once()
+        self.assertEqual(self.dns.call_args.args[0].address, original)
+        self.assertEqual(runner.main(), 0)
+        self.dns.assert_called_once()
+
+    def test_recovery_when_ip_returns_to_file_snapshot(self):
+        self.check_address_recovery()
+
+    def test_recovery_when_ip_returns_to_shared_snapshot(self):
+        self.admin(f"USE `{self.database}`; " + (ROOT / "schema/container.sql").read_text())
+        with patch.object(runner, 'Configuration', wraps=runner.Configuration) as config:
+            config.container.return_value = True
+            self.check_address_recovery()
+        self.assertFalse(self.state.path.exists())
+
+    def check_address_recovery(self):
+        self.add('first')
+        self.add('second')
+        removed = self.add('third')
+        provider = {}
+        original = self.public_ip.return_value
+        changed = IPv4Address('1.1.1.1')
+
+        def replace(record):
+            provider.pop(record.name, None)
+            if record.address == changed and record.name == 'second':
+                raise subprocess.TimeoutExpired('gddy', 65)
+            provider[record.name] = record.address
+
+        self.dns.side_effect = replace
+        self.assertEqual(runner.main(), 0)
+        self.assertEqual(provider, dict.fromkeys(('first', 'second', 'third'), original))
+        self.public_ip.return_value = changed
+        self.assertEqual(runner.main(), 1)
+        self.assertEqual(provider, {'first': changed, 'third': original})
+        self.public_ip.return_value = original
+        self.assertEqual(runner.main(), 0)
+        self.assertEqual(provider, dict.fromkeys(('first', 'second', 'third'), original))
+        self.assertIsNone(self.request()[1]['lastError'])
+        self.dns.reset_mock()
+        self.assertEqual(runner.main(), 0)
+        self.dns.assert_not_called()
+
+        self.public_ip.return_value = changed
+        self.assertEqual(runner.main(), 1)
+        self.assertEqual(self.request(f'/api/records/{removed}', 'DELETE')[0], 200)
+        self.dns.reset_mock()
+        self.public_ip.return_value = original
+        self.assertEqual(runner.main(), 0)
+        self.assertEqual([call.args[0].name for call in self.dns.call_args_list], ['first', 'second'])
+        self.assertEqual(provider['third'], original)
+
     def test_invalid_discovery_preserves_dns_history_and_saved_state(self):
         self.add('home')
         self.assertEqual(runner.main(), 0)
@@ -167,6 +233,31 @@ class LiveRunnerTests(LiveControlFixture):
         self.assertIsNone(snapshot['lastAppliedOn'])
         self.assertFalse(self.state.path.exists())
 
+    def test_disabling_shared_schedule_does_not_interrupt_or_block_manual_updates(self):
+        self.admin(f"USE `{self.database}`; " + (ROOT / "schema/container.sql").read_text())
+        self.server.runner_schedule = ScheduleDb(self.open_database)
+        self.add('home')
+        path = '/api/runner-schedule'
+        settings = {'enabled': True, 'expression': '0 3 * * 0'}
+        self.assertEqual(self.request(path, 'POST', settings), (200, {'schedule': settings}))
+        disabled = dict(settings, enabled=False)
+
+        def disable_during_run(record):
+            self.assertEqual(self.request(path, 'POST', disabled), (200, {'schedule': disabled}))
+
+        self.dns.side_effect = disable_during_run
+        with patch.object(runner, 'Configuration', wraps=runner.Configuration) as config:
+            config.container.return_value = True
+            self.assertEqual(runner.main(), 0)
+            self.assertEqual(self.request(path), (200, {'schedule': disabled}))
+            self.assertEqual(self.request()[1]['records'][0]['address'], '8.8.8.8')
+            self.public_ip.return_value = IPv4Address('1.1.1.1')
+            self.dns.side_effect = None
+            self.assertEqual(runner.main(), 0)
+            self.assertEqual(self.request()[1]['records'][0]['address'], '1.1.1.1')
+        self.assertEqual(self.dns.call_count, 2)
+        self.server.start_runner.assert_called_once()
+
     def test_runner_lock_blocks_ui_changes_but_allows_live_status(self):
         self.add('home')
         def updating(record):
@@ -196,6 +287,7 @@ class LiveRunnerTests(LiveControlFixture):
 import importlib
 from ipaddress import IPv4Address
 from pathlib import Path
+import subprocess
 import sys
 from types import SimpleNamespace
 sys.path.insert(0, {source_root!r})

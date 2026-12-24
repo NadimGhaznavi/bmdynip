@@ -43,11 +43,11 @@ class ScheduleDb:
 
     def update(self, enabled, expression):
         values = RunnerSchedule.validate(enabled, expression)
-        with closing(self.db_factory()) as db:
-            self._read(db)
+        with closing(self.db_factory()) as db, db.transaction():
             db.execute("UPDATE RunnerState SET enabled=%s, expression=%s WHERE id=1",
                        (enabled, values["expression"]))
-        return values
+            # An unchanged row and a missing row can both report zero updates.
+            return self._read(db)
 
     @staticmethod
     def matches(expression: str, now: datetime) -> bool:

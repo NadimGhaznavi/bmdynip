@@ -5,6 +5,9 @@ description: Declare application credentials, provision or reuse them through Fr
 
 # Application credentials
 
+Apply [our Unified Process](references/usdp.md).
+Trace a credential through the [design](references/usdp/design.md) to its owner, recipients and retirement decision.
+
 Read `references/specification.md` and `references/engineering-contract.md`.
 This skill implements `bmforge.credentials` 0.2.0 and is mandatory for new projects. A project with no secrets keeps
 an empty manifest and needs no credential infrastructure.
@@ -27,9 +30,9 @@ an empty manifest and needs no credential infrastructure.
    and TLS 1.3 with explicit CA and hostname verification for DBA operations.
    Inspect ownership before changing the source set. Reconcile interrupted
    rotation against every login before delivery.
-4. Follow `bmforge-installation` for ordering. Preflight the entire operation.
-   Verify on upgrade. Uninstall destroys owned state and keeps credentials.
-   Only confirmed `uninstall.sh --decommission` retires all owned credentials.
+4. Native `uninstall.sh` and container `deprovision-container.sh` retain
+   credentials. Only confirmed `--decommission` retires owned credentials
+   after cleanup. Verify delivery with `scripts/credentials.sh verify`.
    Keep deliberate single-key rotation and revocation in `credentials.sh`.
 5. Test provisioning twice, redaction, failure, ownership, read-only previews,
    reinstall and decommission after removal. Report simulated and live

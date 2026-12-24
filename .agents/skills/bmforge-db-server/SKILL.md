@@ -5,6 +5,9 @@ description: Add MariaDB access to a Python application using BMForge's unchange
 
 # MariaDB DAL
 
+Apply [our Unified Process](references/usdp.md).
+Follow the [use-case realization](references/usdp/analysis.md#use-case-realization) to find which writes must succeed or fail together.
+
 Read `references/specification.md`, `references/classification.md`, `references/engineering-contract.md` and `references/health-checks.md`. **Do not modify the canonical manager.**
 
 1. Copy `assets/DbMgr.py` **byte-for-byte** into `<app>/interface/DbMgr.py`. The marker is `bmforge.db-server` spec `0.6.0`. All consuming apps using this spec have the same generic file.

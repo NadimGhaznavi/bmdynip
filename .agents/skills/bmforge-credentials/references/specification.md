@@ -12,7 +12,7 @@ translation_key: bmforge-component-credentials
 **Every new project declares its credential requirements.** An empty declaration
 needs no network service. An authorized operator provisions credentials using
 Kerberos and FreeIPA Vault. The application reads only the delivered files.
-Neither startup nor ordinary uninstall needs a Vault connection.
+Neither startup nor ordinary removal needs a Vault connection.
 
 ## Manifest and ownership
 
@@ -21,6 +21,8 @@ Bootstrap creates `credentials.json` and the project-owned scripts from
 checkout so credentials can be retired even after the installed copy is gone.
 Use the same project, realm, cluster context and resource owner on repeat runs.
 Use a separate manifest and unique vault names for each environment and role.
+If a project ships both distributions, keep each deployment's credential
+inventory separate. Never decommission credentials still in use.
 Never give a client the server's manifest or a provisioner keytab.
 
 ```json
@@ -122,7 +124,6 @@ scripts/credentials.sh provision --dba-file /private/client.cnf
 scripts/credentials.sh verify
 scripts/credentials.sh rotate --key signing --check
 scripts/credentials.sh revoke --key signing --check
-scripts/uninstall.sh --decommission --check --dba-file /private/client.cnf
 ```
 
 `status` reports presence and delivery consistency. `verify` fails on missing
@@ -133,9 +134,12 @@ single key and explicit project-name confirmation. Use `--check` to preview
 without confirmation or writes. Revoke only after stopping consumers and
 removing dependent grants. Reissue external credentials with their issuer.
 
-[Uninstall]({{ site.baseurl }}{% link pages/component-installation.md %})
-destroys the owned application data and preserves all credentials. Explicit
-decommission preflights ownership, requests confirmation, removes owned
+For [native installations]({{ site.baseurl }}{% link pages/component-installation.md %})
+use `scripts/uninstall.sh`. For [containers]({{ site.baseurl }}{% link pages/component-containerization.md %})
+use `scripts/deprovision-container.sh`. Both retain credentials by default.
+Preview permanent retirement with `--decommission --check` on the selected
+command. For dedicated database accounts supply the private DBA file.
+Explicit decommission preflights ownership, requests confirmation, removes owned
 resources and revokes credentials last. Missing owned resources are already
 removed. Keep the original manifest until this succeeds. These systems have
 no shared transaction. On failure stop, inspect the vault, login and delivery
@@ -167,8 +171,8 @@ package installation is required.
    delivery, targeted rotation and redacted failures. Refuse ownership
    mismatches and unsafe paths before mutation.
 3. Preview both removal modes and reject missing or wrong confirmation.
-   Uninstall while Vault is unavailable. Reinstall using the same login.
-   Decommission after uninstall and repeat safely. Preserve external sources.
+   Remove resources while Vault is unavailable. Reuse the same login.
+   Decommission after removal and repeat safely. Preserve external sources.
 4. In an authorized disposable realm and namespace, verify real authentication,
    least-privilege service access, mounted delivery and revocation at each
    issuer. Report CLI fixture results separately from those live checks.

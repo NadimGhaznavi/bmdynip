@@ -1,7 +1,9 @@
 ---
-title: Build and Deploy a BMDynIP 
-author_profile: true
-layout: single
+title: "K3s pilot with node-local MariaDB"
+lang: en
+locale: en-US
+language_name: English
+translation_key: bmdynip-k3s
 ---
 
 [Documentation index]({{ site.baseurl }}{% link index.md %})

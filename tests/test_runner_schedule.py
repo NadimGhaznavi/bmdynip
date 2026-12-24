@@ -148,6 +148,12 @@ class ScheduleApiTests(TemporarySchedule):
             self.assertEqual(self.request("POST", body, headers)[0], status)
         self.assertFalse(self.schedule.cron_file.exists())
 
+    def test_invalid_stored_schedule_is_a_service_failure(self):
+        with patch.object(self.schedule, 'update', side_effect=ValueError('private storage detail')), self.assertLogs(level='ERROR'):
+            status, value = self.request("POST", b'{"enabled":false,"expression":"0 3 * * 0"}')
+        self.assertEqual(status, 503)
+        self.assertNotIn('private', value['error'])
+
     def test_save_failure_reports_failure_and_preserves_cron(self):
         self.schedule.install()
         previous = self.schedule.cron_file.read_bytes()

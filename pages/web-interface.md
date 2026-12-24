@@ -1,20 +1,22 @@
 ---
-title: Web interface
-author_profile: true
-layout: single
+title: "Web interface"
+lang: en
+locale: en-US
+language_name: English
+translation_key: bmdynip-web-interface
 ---
 
 [Documentation index]({{ site.baseurl }}{% link index.md %})
 
-![Web Interface](/pages/images/bmdynip-web-interface.png)
+![Example control panel showing DNS status and the runner schedule for example.test]({{ '/pages/images/bmdynip-web-interface.png' | relative_url }})
 
 ## Open the interface
 
-Installation starts `bmdynip-web.service` on port `49700` and enables it at boot.
-Open `http://<server-address>:49700/`.
+On the lab LAN, open [BMDynIP](http://bmdynip.lab.osoyalce.com:49700/).
+For a legacy native installation, open `http://<server-address>:49700/`.
 
 **The interface has no authentication.** Anyone who can reach it can manage
-hostnames and, when the service runs as root, change the runner schedule.
+hostnames and change the runner schedule.
 
 The interface displays:
 
@@ -47,8 +49,10 @@ If a save request times out, check the refreshed hostname list before retrying.
 
 ### Check DNS status
 
-The server checks each managed hostname through its DNS resolver on page load
-and every refresh.
+**Submitted IPv4** shows the address recorded for the last completed update.
+**DNS status** shows the result of a separate check through the server’s
+resolver on page load and every refresh. A mismatch alone does not trigger
+an update.
 
 | Status | Meaning |
 |---|---|
@@ -70,23 +74,29 @@ Hostname changes persist across reloads.
 
 ## Runner schedule
 
-The **Runner Schedule** panel controls the installed root cron job.
+The **Runner schedule** panel controls automatic updates. In the shared
+K3s deployment the server checks the schedule in MariaDB. A fresh shared
+installation starts with scheduling disabled until cutover. Native
+installations use a root cron job.
 
-To enable scheduled runs, select **Enabled**, enter a five-field cron
+To enable scheduled runs, select **Enable scheduled runner**, enter a five-field cron
 expression, and click **Update**. The default expression, `*/5 * * * *`,
 runs every five minutes in the server's local timezone.
 
-To disable scheduled runs, clear **Enabled** and click **Update**.
+To disable scheduled runs, clear **Enable scheduled runner** and click **Update**.
 Disabling the schedule does not interrupt a run already in progress.
 Manual runs remain available.
 
-Schedule changes persist across reloads and upgrades. The Web UI service must
-run as root to save them. The cron updater runs independently of the Web UI
-service.
+Schedule changes persist across reloads and upgrades. On native installations
+the Web UI service needs root privileges to save the schedule and cron runs
+independently of the UI. In K3s the server must be running for scheduled
+launches. After a save timeout, reload and check the saved settings before
+retrying.
 
 ## Service status and troubleshooting
 
-To restart the Web UI, run this command as root from your BMDynIP checkout:
+For K3s, follow the [shared container runbook]({{ site.baseurl }}{% link docs/container.md %}).
+For a native installation, restart the Web UI as root from your BMDynIP checkout:
 
 ```sh
 ./scripts/restart.sh
