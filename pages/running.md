@@ -1,7 +1,9 @@
 ---
-title: Running and monitoring
-author_profile: true
-layout: single
+title: "Running and monitoring"
+lang: en
+locale: en-US
+language_name: English
+translation_key: bmdynip-running
 ---
 
 [Documentation index]({{ site.baseurl }}{% link index.md %})
@@ -59,7 +61,9 @@ and the service log or cron output. GoDaddy authentication must work unattended
 for root; an interactive login cannot complete in the runner.
 
 An add failure can leave a hostname without an A record until a retry succeeds.
-Updates to multiple hostnames are not atomic.
+Updates to multiple hostnames are not atomic. If the public IP changes back
+before the next run, BMDynIP still retries the names it currently manages.
+A name removed in the meantime stays unmanaged.
 
 ### Force an update
 

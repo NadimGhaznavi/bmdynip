@@ -1,7 +1,9 @@
 ---
-title: Installation
-author_profile: true
-layout: single
+title: "Installation"
+lang: en
+locale: en-US
+language_name: English
+translation_key: bmdynip-installation
 ---
 
 [Documentation index]({{ site.baseurl }}{% link index.md %})

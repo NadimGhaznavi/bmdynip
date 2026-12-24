@@ -13,6 +13,10 @@ from bmdynip.constants.DBMDynIP import DBMDynIP
 from bmdynip.interface.Configuration import Configuration
 
 
+class InvalidSchedule(ValueError):
+    """The requested schedule is invalid."""
+
+
 class RunnerSchedule:
     COMMENT = "bmdynip-runner"
 
@@ -25,10 +29,10 @@ class RunnerSchedule:
     def validate(enabled: bool, expression: str) -> dict:
         if (type(enabled) is not bool or not isinstance(expression, str)
                 or len(expression) > 255 or "\n" in expression or "\r" in expression):
-            raise ValueError("Provide an enabled flag and a five-field cron expression.")
+            raise InvalidSchedule("Provide an enabled flag and a five-field cron expression.")
         expression = " ".join(expression.split())
         if len(expression.split()) != 5 or not CronSlices.is_valid(expression):
-            raise ValueError("Use five cron fields: minute hour day-of-month month day-of-week.")
+            raise InvalidSchedule("Use five cron fields: minute hour day-of-month month day-of-week.")
         return {"enabled": enabled, "expression": expression}
 
     @property

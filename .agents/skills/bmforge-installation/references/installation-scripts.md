@@ -6,7 +6,7 @@ language_name: English
 translation_key: bmforge-installation-scripts
 ---
 
-Every project provides executable `scripts/install.sh`, `scripts/upgrade.sh`, and `scripts/uninstall.sh`. The Codex greenfield bootstrap already copies the existing templates plus `scripts/install.py` and `scripts/new-release.sh`; deployment is deliberately disabled (`DEPLOYMENT_READY = False`) until the app's installation contract is implemented. For manual projects, establish these entry points during setup.
+Every native distribution provides executable `scripts/install.sh`, `scripts/upgrade.sh`, and `scripts/uninstall.sh`. The Codex greenfield bootstrap already copies the existing templates plus `scripts/install.py` and `scripts/new-release.sh`; deployment is deliberately disabled (`DEPLOYMENT_READY = False`) until the app's installation contract is implemented. For manual projects, establish these entry points during setup.
 
 ## Define the Lifecycle
 
@@ -73,8 +73,11 @@ A Python application with dependencies owns `<BASE_DIR>/.venv` under `/opt/prod/
 ```python
 REQUIREMENTS_FILE = "requirements.txt"
 SYSTEM_PYTHON = "/usr/bin/python3"
-RUNTIME_IMPORTS = ("myapp", "myapp.__main__", "myapp.client", "zmq")
+RUNTIME_IMPORTS = ("myapp", "myapp.__main__", "myapp.client", "bmuml", "zmq")
 ```
+
+New Python applications start with `bmuml==1.2.0` from PyPI. Keep the
+generated pin and runtime import when adding other dependencies.
 
 Adapt the module list to the application. Require system Python and venv/ensurepip support (on Debian, `python3-venv`), **not** globally installed application packages. Both `--check` and the real install/upgrade must preflight the host interpreter without making changes; the real operation copies requirements into production, creates or reuses `.venv`, installs pinned packages, runs `pip check` and imports via the deployed interpreter. It records `venv_owned` before creation and must not claim installation success until project-specific health probes pass.
 
@@ -94,11 +97,11 @@ Deploy to the literal `BASE_DIR` and install readable constants at the path spec
 
 Use explicit managed file lists or an ownership manifest. Keep persistent data and live configuration outside copied source trees. The baseline does not infer protected data paths from CMDB declarations; configure and test that separation explicitly. Refuse unexpected paths and symlinks, preserve unowned files, and remove only project-owned resources. Uninstall deletes the entire declared state trees. Store credentials separately.
 
-The baseline records ownership in `.installation-manifest.json` and the last successful version in `.deployment-version`. When uninstallation retains unowned files, it leaves an empty ownership record so subsequent installation or removal can recognize the directory. Constants are copied after other managed files; the successful-version marker advances only when the operation completes. Individual files are replaced atomically, but the whole deployment is not transactional. An interrupted operation can leave mixed application files; report the failure and inspect or retry from the source checkout.
+The baseline records ownership in `.installation-manifest.json` and the last successful version in `.deployment-version`. When uninstallation retains unowned files, it leaves an empty ownership record so subsequent installation or removal can recognize the directory. Copy the application constants with the rest of the payload so deployed imports can read them. Advance the successful-version marker only after verification succeeds. Individual files are replaced atomically, but the whole deployment is not transactional. An interrupted operation can leave mixed application files; report the failure and inspect or retry from the source checkout.
 
 ## Connect Releases and Verify
 
-Release publication and host deployment are separate processes. Run installation or upgrades from the intended release checkout. The release script checks that the three lifecycle entry points are executable, have valid shell syntax, and are committed; it does not run them or certify their project-specific behavior.
+Release publication and host deployment are separate processes. Run installation or upgrades from the intended release checkout. The release script checks that the selected distribution’s entry points are executable, have valid shell syntax, and are committed; it does not run them or certify their project-specific behavior.
 
 For installed running services, use their existing [application health check]({{ site.baseurl }}{% link pages/health-checks.md %}) when verifying startup or restart. A healthy process or listening port alone does not certify required application dependencies. Do not add a second probe service.
 

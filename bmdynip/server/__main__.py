@@ -14,16 +14,18 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from importlib.resources import files
 from pathlib import Path
 
+from bmdynip.activity.ManageHostnames import ManageHostnames, UpdaterBusy
+from bmdynip.activity.ViewDnsStatus import ViewDnsStatus
 from bmdynip.constants.DBMDynIP import DBMDynIP
 from bmdynip.app.database import open_database
 from bmdynip.container.interface.RuntimeDb import ScheduleDb
 from bmdynip.interface.Credentials import Credentials
 from bmdynip.interface.Configuration import Configuration
 from bmdynip.interface.Network import Network
-from bmdynip.interface.DnsRecordDb import DnsRecordDb
+from bmdynip.interface.DnsRecordDb import InvalidHostname
 from bmdynip.interface.IpState import IpState
 from bmdynip.interface.UiDb import UiDb
-from bmdynip.interface.RunnerSchedule import RunnerSchedule
+from bmdynip.interface.RunnerSchedule import InvalidSchedule, RunnerSchedule
 from bmdynip.interface.RunnerProcess import RunnerProcess
 from bmdynip.interface.StatusMessages import StatusMessages
 from bmdynip.interface.DnsLookup import DnsLookup
@@ -35,6 +37,7 @@ if not LOGO.is_file():
     LOGO = Path(__file__).resolve().parents[2] / "pages/images/bmdynip-logo.png"
 ASSETS = {
     "/": (SERVER_DIR / "static/index.html", "text/html; charset=utf-8"),
+    "/static/ridge.png": (SERVER_DIR / "static/ridge.png", "image/png"),
     "/static/style.css": (SERVER_DIR / "static/style.css", "text/css; charset=utf-8"),
     "/static/ui.js": (SERVER_DIR / "static/ui.js", "text/javascript; charset=utf-8"),
     "/static/api.js": (SERVER_DIR / "static/api.js", "text/javascript; charset=utf-8"),
@@ -107,95 +110,85 @@ class ControlHandler(BaseHTTPRequestHandler):
             return False
         return True
 
+    def request_fields(self, fields):
+        length = int(self.headers.get('Content-Length', '0'))
+        if not 1 <= length <= DBMDynIP.WEB_BODY_LIMIT:
+            raise ValueError('Invalid request size.')
+        data = json.loads(self.rfile.read(length))
+        if not isinstance(data, dict) or set(data) != fields:
+            raise ValueError('Invalid request fields.')
+        return data
+
     def schedule(self, mutating=False):
-        if mutating and not self.allow_write():
-            return
+        if mutating:
+            if not self.allow_write():
+                return
+            try:
+                fields = self.request_fields({'enabled', 'expression'})
+            except ValueError:
+                self.respond(400, {'error': 'Provide an enabled flag and a five-field cron expression.'})
+                return
+        schedule = self.server.runner_schedule
         try:
+            values = schedule.update(**fields) if mutating else schedule.read()
+        except InvalidSchedule as error:
             if mutating:
-                length = int(self.headers.get('Content-Length', '0'))
-                if not 1 <= length <= 1024:
-                    raise ValueError('Invalid request size.')
-                values = json.loads(self.rfile.read(length))
-                if not isinstance(values, dict) or set(values) != {'enabled', 'expression'}:
-                    raise ValueError('Provide an enabled flag and a five-field cron expression.')
-                values = self.server.runner_schedule.update(**values)
+                self.respond(400, {'error': str(error)})
             else:
-                values = self.server.runner_schedule.read()
-            self.respond(200, {'schedule': values})
-        except (ValueError, UnicodeError) as error:
-            self.respond(400 if mutating else 503, {'error': str(error)})
-        except (OSError, MySQLError):
+                self.respond(503, {'error': 'Stored runner schedule is invalid.'})
+            return
+        except (ValueError, OSError, MySQLError):
             logging.error('Could not access the runner schedule')
             self.respond(503, {'error': 'Could not access the runner schedule. Check the service log and retry.'})
+            return
+        self.respond(200, {'schedule': values})
 
     def api(self, operation, identity=None):
         if operation in ('add', 'remove') and not self.allow_write():
             return
-        messages = StatusMessages(self.server.state_directory / DBMDynIP.STATUS_MESSAGES_FILE)
-        try:
-            name = None
-            if operation == 'add':
-                length = int(self.headers.get('Content-Length', '0'))
-                if not 1 <= length <= 1024:
-                    raise ValueError('Invalid request size.')
-                data = json.loads(self.rfile.read(length))
-                if not isinstance(data, dict) or set(data) != {'name'} or not isinstance(data['name'], str):
-                    raise ValueError('Supply a hostname string.')
-                name = data['name']
-            db = self.server.db_factory()
+        if operation == 'add':
             try:
-                if operation in ('ready', 'snapshot', 'dns'):
-                    snapshot = UiDb(db).snapshot(self.server.domain)
-                    if operation == 'snapshot':
-                        snapshot['messages'] = sorted(snapshot['messages'] + messages.snapshot(),
-                                                      key=lambda entry: entry['timestamp'],
-                                                      reverse=True)[:StatusMessages.LIMIT]
-                    value, status = ({'ready': True} if operation == 'ready' else snapshot), 200
+                name = self.request_fields({'name'})['name']
+                if not isinstance(name, str):
+                    raise ValueError('Supply a hostname string.')
+            except ValueError:
+                self.respond(400, {'error': 'Invalid hostname or request.'})
+                return
+        server = self.server
+        messages = StatusMessages(server.state_directory / DBMDynIP.STATUS_MESSAGES_FILE)
+        try:
+            if operation == 'ready':
+                with closing(server.db_factory()) as db:
+                    UiDb(db).snapshot(server.domain)
+                status, value = 200, {'ready': True}
+            elif operation in ('snapshot', 'dns'):
+                view = ViewDnsStatus(server.db_factory, messages, DnsLookup())
+                value = view.snapshot(server.domain) if operation == 'snapshot' else view.lookup(identity)
+                status = 200
+            else:
+                hosts = ManageHostnames(server.db_factory, IpState(server.state_directory),
+                                        messages, server.start_runner)
+                if operation == 'add':
+                    saved, started = hosts.add(server.domain, name)
+                    status, value = 201, {'id': saved, 'runnerStarted': started}
                 else:
-                    with IpState(self.server.state_directory).lock() as acquired:
-                        if not acquired:
-                            self.respond(409, {'error': 'The updater is running. Try again shortly.'})
-                            return
-                        with db.transaction():
-                            records = DnsRecordDb(db)
-                            if operation == 'add':
-                                value, status = {'id': records.add(self.server.domain, name)}, 201
-                            else:
-                                removed = records.remove(identity)
-                                value, status = ({'removed': True}, 200) if removed else ({'error': 'Record not found.'}, 404)
-            finally:
-                db.close()
-            if operation == 'dns':
-                record = next((row for row in snapshot['records'] if row['id'] == identity), None)
-                if record is None:
-                    self.respond(404, {'error': 'Record not found.'})
-                    return
-                value = DnsLookup().check(record['hostname'], snapshot['publicIp'] or record['address'])
-            if operation == 'add':
-                messages.append(f'Added {name.strip().lower()}.{self.server.domain}; starting the runner.')
-                try:
-                    self.server.start_runner()
-                    value['runnerStarted'] = True
-                except OSError:
-                    logging.exception('Hostname saved but the immediate runner could not start')
-                    messages.append('Hostname saved, but the runner could not start. Check the service log; '
-                                    'the next scheduled run will retry.')
-                    value['runnerStarted'] = False
-            self.respond(status, value)
+                    status, value = 200, {'removed': True} if hosts.remove(identity) else None
+        except UpdaterBusy:
+            status, value = 409, {'error': 'The updater is running. Try again shortly.'}
+        except InvalidHostname:
+            status, value = 400, {'error': 'Invalid hostname or request.'}
         except IntegrityError as error:
             if error.args[0] == 1062:
-                self.respond(409, {'error': 'That hostname already exists.'})
+                status, value = 409, {'error': 'That hostname already exists.'}
             else:
-                self.respond(503, {'error': 'Database operation failed.'})
+                status, value = 503, {'error': 'Database operation failed.'}
         except MySQLError:
-            self.respond(503, {'error': 'Database unavailable.'})
-        except (ValueError, UnicodeError):
-            if operation in ('ready', 'snapshot', 'dns'):
-                self.respond(503, {'error': 'Server configuration unavailable.'})
-            else:
-                self.respond(400, {'error': 'Invalid hostname or request.'})
-        except OSError:
-            self.respond(503, {'error': 'Server configuration unavailable.'})
+            status, value = 503, {'error': 'Database unavailable.'}
+        except (ValueError, OSError):
+            status, value = 503, {'error': 'Server configuration unavailable.'}
+        if value is None:
+            status, value = 404, {'error': 'Record not found.'}
+        self.respond(status, value)
 
     def serve(self) -> None:
         asset = ASSETS.get(self.path.split("?", 1)[0])

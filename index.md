@@ -1,45 +1,40 @@
 ---
-title: Dynamic DNS Service
-author_profile: true
+title: "BMDynIP"
 layout: single
+lang: en
+locale: en-US
+language_name: English
+translation_key: bmdynip-home
+permalink: /
 ---
 
-![BMDynIP Logo](/pages/images/bmdynip-logo.png)
+BMDynIP keeps GoDaddy DNS A records pointed at your current public IPv4 address.
 
-**BMDynIP** is a dynamic DNS service for people who:
+[Run in a container]({{ site.baseurl }}{% link docs/container.md %}){: .btn}
+[Open the web interface guide]({{ site.baseurl }}{% link pages/web-interface.md %}){: .btn}
 
-- Have a dynamic public Internet IP address.
-- Have a domain registered with GoDaddy, such as **osoyalce.com**.
-- Want to host one or more Internet services.
+## How it works
 
-BMDynIP uses the [GoDaddy CLI tool](https://github.com/godaddy/cli) to manage DNS A records for one or more hostnames, such as `www.osoyalce.com`. It keeps those records pointed at your current public IP address.
+On Linux, the runner checks your public address every five minutes by default.
+When it changes, the runner updates your hostnames through the [GoDaddy CLI](https://github.com/godaddy/cli).
+Use the web interface to add hostnames, adjust the schedule and compare live DNS
+with the last submitted address. MariaDB stores the records and change history.
 
-The service:
+## Operations
 
-- Runs as a Linux service.
-- Provides a web interface for configuring the service and managing hostnames.
-- Detects your public IP address and checks it periodically.
-- Updates your GoDaddy DNS records when your IP address changes.
-- Stores state and history in MariaDB.
+- [Configuration]({{ site.baseurl }}{% link pages/configuration.md %})
+- [Running and monitoring]({{ site.baseurl }}{% link pages/running.md %})
+- [Root GoDaddy authentication]({{ site.baseurl }}{% link pages/root-authentication.md %})
 
----
+## Legacy installations
 
-## User Guides
+- [Native Linux installation]({{ site.baseurl }}{% link pages/installation.md %}) · [Uninstall]({{ site.baseurl }}{% link pages/uninstall.md %})
+- [K3s pilot with node-local MariaDB]({{ site.baseurl }}{% link pages/k3s.md %})
+- [Move BMDynIP before patching a K3s node]({{ site.baseurl }}{% link pages/k3s-maintenance.md %})
+
+## Development
 
 - [Architecture]({{ site.baseurl }}{% link pages/architecture.md %})
-- [Installation]({{ site.baseurl }}{% link pages/installation.md %})
-  - [Root GoDaddy authentication]({{ site.baseurl }}{% link pages/root-authentication.md %})
-- [Run one BMDynIP pod with shared MariaDB]({{ site.baseurl }}{% link docs/container.md %})
-- [Legacy K3s pilot with node-local MariaDB]({{ site.baseurl }}{% link pages/k3s.md %})
-  - [Move BMDynIP before patching a K3s node]({{ site.baseurl }}{% link pages/k3s-maintenance.md %})
-- [Configuration]({{ site.baseurl }}{% link pages/configuration.md %})
-- [Uninstall]({{ site.baseurl }}{% link pages/uninstall.md %})
-- [Web interface]({{ site.baseurl }}{% link pages/web-interface.md %})
-- [Running and monitoring]({{ site.baseurl }}{% link pages/running.md %})
-
----
-
-## Developer Guidelines
-
-- [Coding guidelines]({{ site.baseurl }}{% link pages/coding-guidelines.md %})
 - [Database schema]({{ site.baseurl }}{% link pages/database-schema.md %})
+- [Coding guidelines]({{ site.baseurl }}{% link pages/coding-guidelines.md %})
+- [Changelog]({{ site.baseurl }}{% link CHANGELOG.md %})

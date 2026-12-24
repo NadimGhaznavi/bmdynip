@@ -1,7 +1,9 @@
 ---
-title: Root GoDaddy authentication
-author_profile: true
-layout: single
+title: "Root GoDaddy authentication"
+lang: en
+locale: en-US
+language_name: English
+translation_key: bmdynip-root-authentication
 ---
 
 [Documentation index]({{ site.baseurl }}{% link index.md %})

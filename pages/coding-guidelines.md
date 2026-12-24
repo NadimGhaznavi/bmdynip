@@ -1,7 +1,9 @@
 ---
-title: Coding Guidelines
-author_profile: true
-layout: single
+title: "Coding Guidelines"
+lang: en
+locale: en-US
+language_name: English
+translation_key: bmdynip-coding-guidelines
 ---
 
 [Documentation index]({{ site.baseurl }}{% link index.md %})

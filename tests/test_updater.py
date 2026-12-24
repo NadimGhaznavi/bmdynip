@@ -188,9 +188,13 @@ if failure.exists() and failure.read_text() == operation:
                 self.activity.run(RECORDS)
         self.assertEqual(self.state.path.read_bytes(), saved)
 
-    def test_empty_configuration_does_nothing(self):
+    def test_empty_configuration_observes_address_without_submitting(self):
+        self.activity.audit = Mock()
         self.assertFalse(self.activity.run(()))
-        self.public_ip.current_address.assert_not_called()
+        self.public_ip.current_address.assert_called_once()
+        self.activity.audit.observe.assert_called_once_with(IP)
+        self.dns.replace.assert_not_called()
+        self.assertFalse(self.state.path.exists())
 
     def test_overlapping_lock_is_skipped_then_released(self):
         with self.state.lock() as first:
@@ -684,7 +688,7 @@ class InstallationTests(TemporaryFiles):
                     time.sleep(0.05)
             self.assertIn(DBMDynIP.VERSION.encode(), body)
             for path in ("/static/ui.js", "/static/api.js", "/static/style.css",
-                         "/pages/images/bmdynip-logo.png"):
+                         "/static/ridge.png", "/pages/images/bmdynip-logo.png"):
                 with opener.open(f"http://127.0.0.1:{port}{path}", timeout=2) as response:
                     self.assertEqual(response.status, 200)
                     self.assertTrue(response.read())

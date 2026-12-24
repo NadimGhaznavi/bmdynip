@@ -53,7 +53,10 @@ class DiscoveryDb:
         return deployment
 
     def reconcile(self, network: dict, host: dict) -> int:
-        """Called inside the coordinator's transaction and process lock."""
+        with self.db.transaction():
+            return self._reconcile(network, host)
+
+    def _reconcile(self, network: dict, host: dict) -> int:
         local = self._machine('local-host', host['hostname'], network['address'],
                               host['hostname'], network['mac'])
         for key, value in host['system'].items():

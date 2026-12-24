@@ -18,6 +18,7 @@ from http.server import ThreadingHTTPServer
 from pymysql import OperationalError
 
 from bmdynip.constants.DBMDynIP import DBMDynIP
+from bmdynip.container.interface.RuntimeDb import ScheduleDb
 from bmdynip.interface.DatabaseEnvironment import DatabaseEnvironment
 from bmdynip.interface.DatabaseProvisioning import DatabaseProvisioning
 from bmdynip.interface.DbMgr import DbMgr
@@ -68,7 +69,7 @@ class ApiRequestTests(unittest.TestCase):
         self.db.close.assert_called_once()
         self.server.start_runner.assert_called_once()
         messages = StatusMessages(self.server.state_directory / DBMDynIP.STATUS_MESSAGES_FILE).snapshot()
-        self.assertEqual(messages[0]['source'], 'bmdynip.server.__main__')
+        self.assertEqual(messages[0]['source'], 'bmdynip.activity.ManageHostnames')
         self.assertEqual(messages[0]['message'], 'Added home.example.test; starting the runner.')
 
     def test_invalid_payloads_do_not_open_database(self):
@@ -100,6 +101,27 @@ class ApiRequestTests(unittest.TestCase):
         self.db.close.assert_called_once()
         self.server.start_runner.assert_not_called()
 
+    def test_history_survives_a_full_process_message_buffer(self):
+        history = {'source': 'bmdynip.interface.PublicIpDb', 'timestamp': '2026-01-01', 'message': 'submitted'}
+        recent = {'source': 'runner', 'timestamp': '2026-01-02', 'message': 'started'}
+        with patch.object(StatusMessages, 'LIMIT', 2), patch.object(
+                StatusMessages, 'snapshot', return_value=[recent, recent]), patch.object(
+                UiDb, 'snapshot', return_value={'messages': [history]}):
+            status, snapshot = self.request('/api/snapshot', 'GET')
+        self.assertEqual(status, 200)
+        self.assertEqual(snapshot['messages'], [recent, recent, history])
+
+    def test_invalid_server_settings_do_not_blame_the_hostname(self):
+        self.factory.side_effect = ValueError('private configuration detail')
+        self.assertEqual(self.request(), (503, {'error': 'Server configuration unavailable.'}))
+        self.server.start_runner.assert_not_called()
+
+    def test_failed_commit_never_launches_the_runner(self):
+        self.db.transaction.return_value.__exit__.side_effect = OperationalError(2006, 'commit failed')
+        self.assertEqual(self.request()[0], 503)
+        self.db.close.assert_called_once()
+        self.server.start_runner.assert_not_called()
+
     def test_database_failure_does_not_report_success(self):
         self.db.insert.side_effect = OperationalError(2006, "test-only connection failure")
         self.assertEqual(self.request(), (503, {"error": "Database unavailable."}))
@@ -121,21 +143,20 @@ class ApiRequestTests(unittest.TestCase):
         self.server.start_runner.assert_not_called()
 
     def test_dns_checks_registered_name_after_closing_database(self):
-        snapshot = {'publicIp': '8.8.8.8', 'records': [
-            {'id': 7, 'hostname': 'home.example.test', 'address': None}]}
+        target = ('home.example.test', '8.8.8.8')
         result = {'status': 'Current', 'dnsAddresses': ['8.8.8.8'], 'expectedAddress': '8.8.8.8'}
         def check(hostname, expected):
             self.db.close.assert_called_once()
             self.assertEqual((hostname, expected), ('home.example.test', '8.8.8.8'))
             return result
-        with patch.object(UiDb, 'snapshot', return_value=snapshot), \
+        with patch.object(UiDb, 'dns_target', return_value=target), \
                 patch.object(DnsLookup, 'check', side_effect=check):
             self.assertEqual(self.request('/api/records/7/dns', 'GET'), (200, result))
         self.db.insert.assert_not_called()
         self.server.start_runner.assert_not_called()
 
     def test_dns_only_checks_existing_records(self):
-        with patch.object(UiDb, 'snapshot', return_value={'records': [], 'publicIp': None}), \
+        with patch.object(UiDb, 'dns_target', return_value=None), \
                 patch.object(DnsLookup, 'check') as lookup:
             self.assertEqual(self.request('/api/records/7/dns', 'GET'),
                              (404, {'error': 'Record not found.'}))
@@ -211,12 +232,11 @@ class LiveControlFixture(unittest.TestCase):
     def seed_history(self, *, failed=False):
         db = self.open_database()
         try:
-            with db.transaction():
-                connection = DiscoveryDb(db).reconcile(
-                    {"address": "192.0.2.10", "gateway": "192.0.2.1", "interface": "test0",
-                     "mac": "02:00:00:00:00:10", "gateway_mac": "02:00:00:00:00:01"},
-                    {"hostname": "test-host", "system": {"ID": "test"}})
-                DnsRecordDb(db).add("example.test", "existing")
+            connection = DiscoveryDb(db).reconcile(
+                {"address": "192.0.2.10", "gateway": "192.0.2.1", "interface": "test0",
+                 "mac": "02:00:00:00:00:10", "gateway_mac": "02:00:00:00:00:01"},
+                {"hostname": "test-host", "system": {"ID": "test"}})
+            DnsRecordDb(db).add("example.test", "existing")
             address = IPv4Address("8.8.8.8")
             audit = PublicIpDb(db, connection)
             audit.observe(address)
@@ -225,8 +245,7 @@ class LiveControlFixture(unittest.TestCase):
             audit.succeeded(request)
             audit.applied(records, address)
             if failed:
-                with db.transaction():
-                    DnsRecordDb(db).add("example.test", "failed")
+                DnsRecordDb(db).add("example.test", "failed")
                 record = next(record for record in DnsRecordDb(db).list_records() if record.name == "failed")
                 request = audit.begin(record, address)
                 audit.failed(request, 'Provider unavailable <img src=x onerror="window.injected=true">')
@@ -248,6 +267,33 @@ class LiveControlTests(LiveControlFixture):
         self.assertEqual(self.request(f"/api/records/{saved['id']}", "DELETE"), (200, {"removed": True}))
         self.assertEqual(self.request()[1]["records"], [])
         self.assertEqual(self.request(f"/api/records/{saved['id']}", "DELETE")[0], 404)
+
+    def test_lookup_reads_only_the_selected_name_and_does_not_change_history(self):
+        self.seed_history(failed=True)
+        snapshot = self.request()[1]
+        record = snapshot['records'][0]
+        path = f"/api/records/{record['id']}/dns"
+        with patch.object(UiDb, 'snapshot', side_effect=AssertionError('full history read')):
+            status, result = self.request(path)
+        self.assertEqual(status, 200)
+        self.assertEqual(result['expectedAddress'], snapshot['publicIp'])
+        self.dns_lookup.assert_called_once_with(record['hostname'], snapshot['publicIp'])
+        self.assertEqual(self.request()[1], snapshot)
+        self.assertEqual(self.request(path.removesuffix('/dns'), 'DELETE')[0], 200)
+        self.assertEqual(self.request(path)[0], 404)
+        self.dns_lookup.assert_called_once()
+        self.server.start_runner.assert_not_called()
+
+    def test_shared_schedule_save_fails_when_state_row_is_missing(self):
+        self.admin(f"USE `{self.database}`; " + (ROOT / "schema/container.sql").read_text())
+        self.server.runner_schedule = ScheduleDb(self.open_database)
+        self.admin(f"DELETE FROM `{self.database}`.RunnerState;")
+        with self.assertLogs(level='ERROR'):
+            status, response = self.request('/api/runner-schedule', 'POST',
+                                            {'enabled': False, 'expression': '0 3 * * 0'})
+        self.assertEqual(status, 503)
+        self.assertNotIn('schedule', response)
+        self.server.start_runner.assert_not_called()
 
     def test_live_status_and_history_survive_record_removal(self):
         self.seed_history(failed=True)

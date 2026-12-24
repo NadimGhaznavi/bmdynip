@@ -6,6 +6,7 @@
 !pages/images/bmdynip-logo.png
 !bmdynip/*.py
 !bmdynip/activity/sources/*.py
+!bmdynip/server/static/ridge.png
 !bmdynip/server/static/*.css
 !bmdynip/server/static/*.html
 !bmdynip/server/static/*.js
