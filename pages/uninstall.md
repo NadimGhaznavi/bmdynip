@@ -1,7 +1,9 @@
 ---
-title: Uninstall
-author_profile: true
-layout: single
+title: "Uninstall"
+lang: en
+locale: en-US
+language_name: English
+translation_key: bmdynip-uninstall
 ---
 
 [Documentation index]({{ site.baseurl }}{% link index.md %})

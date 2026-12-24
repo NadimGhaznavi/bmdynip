@@ -1,8 +1,12 @@
 ---
-title: BMDynIP container operations
+title: "BMDynIP container operations"
+lang: en
+locale: en-US
+language_name: English
+translation_key: bmdynip-container
 ---
 
-# BMDynIP container operations
+[Documentation index]({{ site.baseurl }}{% link index.md %})
 
 Use one StatefulSet replica on Neuromancer or Wintermute in `lab-islands`.
 MariaDB holds the DNS records, change history, schedule and last successful
@@ -23,11 +27,15 @@ Use a private mode 0600 DBA option file with `ssl-ca=/etc/ipa/ca.crt`
 under `[client]`. Supply its absolute path as `dba`.
 
 ```sh
-scripts/install.sh container-resources --check --dba-file "$dba"
-scripts/install.sh container-resources --dba-file "$dba"
-scripts/upgrade.sh container-resources --check
-scripts/credentials.sh verify
+scripts/provision-container.sh --check --dba-file "$dba"
+scripts/provision-container.sh --dba-file "$dba"
+scripts/verify-container.sh
 ```
+
+Verification checks the local resource tree and credential delivery without
+DBA access. Check live schema and grants separately. Use the dedicated
+container commands above for new automation. The former container-resources
+profile delegates to these commands.
 
 Check that only the ownership marker exists before initializing a fresh
 cluster schema. Apply the SQL printed by `deploy/container/schema.sh` as
@@ -46,19 +54,32 @@ credential in their private stores. Use the default recorder credential
 file unless the site provides a configured recorder command.
 
 Use the published digest as `image` and check the target context before
-applying the manifests. The service has no login. Ingress is denied by
-default and the UI is available by local port forwarding.
+applying the manifests. FreeIPA must resolve `bmdynip.lab.osoyalce.com`
+to Wintermute's LAN address, `192.168.0.239`. The `bmdynip-lab` Service
+routes TCP 49700 to the ready pod on either worker. Keep the headless
+`bmdynip` Service for the StatefulSet.
+
+**The UI has no login.** Keep the address and port on the trusted LAN.
+The pod policy allows TCP 49700 from `192.168.0.0/24` and Wintermute's
+Flannel address, `10.42.4.0/32`. Forwarding can mask the original client
+address, so enforce the LAN boundary at the router.
 
 ```sh
 kubectl --context lab-islands -n bmdynip apply -f deploy/k3s/private.yaml
 kubectl set image --local -f deploy/k3s/shared.yaml "bmdynip=${image:?use the published digest}" -o yaml |
   kubectl --context lab-islands -n bmdynip apply -f -
 kubectl --context lab-islands -n bmdynip rollout status statefulset/bmdynip --timeout=15m
-kubectl --context lab-islands -n bmdynip port-forward service/bmdynip 49700:49700
+curl -fsS http://bmdynip.lab.osoyalce.com:49700/ready
 ```
 
-Check `http://127.0.0.1:49700/ready` and the UI. On first cutover, stop
-the native web service, disable its boot start and move its cron entry
+Open the [Web UI](http://bmdynip.lab.osoyalce.com:49700/). A pod move
+needs no DNS change. If Wintermute goes offline, move the Service's
+`externalIPs` entry and FreeIPA A record together and update the allowed
+Flannel address. K3s flags `externalIPs` as deprecated. Verify the URL after
+cluster upgrades. Port 49700 is outside the cluster's NodePort range.
+
+On first cutover, stop the native web service, disable its boot start
+and move its cron entry
 outside the cron directory. Wait for the runner lock. Copy the application
 tables in dependency order, retaining identifiers, timestamps and associations.
 Preserve the target ownership marker. Match the saved address and name set
@@ -90,18 +111,18 @@ with the original publication evidence. Report failures without secrets.
 
 ## Resource troubleshooting
 
-Run `scripts/install.sh container-resources --check` or `scripts/uninstall.sh container-resources --check` as the
+Run `scripts/provision-container.sh --check` or `scripts/deprovision-container.sh --check` as the
 resource owner. For a database, supply `--dba-file` with the private MariaDB
 client options file. Verify the `ssl-ca` path, TLS 1.3 and certificate
 identity for the cluster DNS name. Check that `account_hosts` in both
 manifests matches the approved sources visible to MariaDB. Verify each
 TLS-required login and its grants. Inspect the ownership markers,
 mounts and effective permissions before retrying. Preserve credentials
-outside the resource tree. Uninstall permanently destroys the entire owned
+outside the resource tree. Deprovisioning permanently destroys the entire owned
 database and resource directory. Quiesce the application separately first.
 
-Plain uninstall preserves credentials. Verify the original manifest and
-preview `scripts/uninstall.sh container-resources --decommission --check` before permanent
+Plain deprovisioning preserves credentials. Verify the original manifest and
+preview `scripts/deprovision-container.sh --dba-file "$dba" --decommission --check` before permanent
 retirement. The same command without `--check` requires project-name
 confirmation and revokes owned credentials last. Keep external issuers,
 the operator login and shared infrastructure outside this operation.

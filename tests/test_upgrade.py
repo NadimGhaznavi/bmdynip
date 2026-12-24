@@ -197,6 +197,7 @@ class UpgradeDeploymentTests(unittest.TestCase):
                 self.assertIn("pymysql/__init__.py", bundle.namelist())
                 self.assertIn("crontab.py", bundle.namelist())
                 self.assertIn("bmdynip/server/static/bmdynip-logo.png", bundle.namelist())
+                self.assertIn("bmdynip/server/static/ridge.png", bundle.namelist())
                 self.assertIn("bmdynip/server/static/api.js", bundle.namelist())
                 self.assertIn("bmdynip/server/static/ui.js", bundle.namelist())
                 self.assertNotIn("bmdynip/server/static/demo.js", bundle.namelist())

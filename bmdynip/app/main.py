@@ -47,15 +47,10 @@ def run_update() -> int:
                 records = DnsRecordDb(db).list_records()
                 messages.append(f'Discovery complete; loaded {len(records)} hostname(s).')
                 audit = PublicIpDb(db, connection)
-                public_ip = PublicIpService()
-                if not records:
-                    audit.observe(public_ip.current_address())
-                    messages.append('Public IPv4 observed; no hostnames to update.')
-                    return 0
-                messages.append('Using configured gddy authentication.')
                 submitted = SubmissionDb(db) if Configuration.container() else state
-                UpdatePublicIp(public_ip, GoDaddyCli(), submitted, audit, messages).run(records)
-                messages.append('Runner complete.')
+                UpdatePublicIp(PublicIpService(), GoDaddyCli(), submitted, audit, messages).run(records)
+                if records:
+                    messages.append('Runner complete.')
             finally:
                 db.close()
     except MySQLError:

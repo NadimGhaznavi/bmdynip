@@ -6,7 +6,7 @@
 
 ## Use case
 
-An operator installs a release, upgrades it and eventually removes owned state. A failed upgrade must not record the attempted version as successful.
+An operator installs a native release, upgrades it and eventually removes owned state. A failed upgrade must not record the attempted version as successful.
 
 [Analysis](#analysis) · [Design](#design) · [Artifacts](#artifacts) · [Acceptance](#acceptance)
 
@@ -16,11 +16,14 @@ The operator selects a role. Installation checks prerequisites, applies owned re
 
 ## Design
 
-Use the project lifecycle scripts and installation manifest. Preserve credentials on ordinary removal and require confirmation for decommissioning.
+Use the project lifecycle scripts. A native install records its installation manifest. Preserve credentials on ordinary removal and require confirmation for decommissioning.
 
 ## Acceptance
 
-In a disposable installation, verify the recorded version, force an upgrade failure and verify the previous record. Check removal and credential retention separately.
+For a native install, force an upgrade failure and verify the previous version record. Check removal and credential retention separately.
+
+For a Python application, verify the deployed interpreter imports the
+project's pinned BMUml package when the development checkout is unavailable.
 
 **Evidence** — Not run. Link tests and record the revision and observed results.
 

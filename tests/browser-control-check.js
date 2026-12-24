@@ -32,6 +32,9 @@ try {
   assert(node('#domain-suffix').textContent === '.example.test', 'Configured domain is displayed');
   assert(node('#public-ip').textContent === '8.8.8.8', 'Observed public IP is displayed');
   assert(node('#last-ip-check').dateTime && node('#last-dns-update').dateTime, 'Check and update times are displayed');
+  const headings = [...doc().querySelectorAll('.hostnames-table th')].map(cell => cell.textContent);
+  assert(headings.includes('Submitted IPv4') && headings.includes('DNS status'),
+    'The last submission and current DNS observation are labelled separately');
   assert(contains('existing.example.test') && node('#hostname-rows').textContent.includes('Current'), 'Applied record is current');
   assert(contains('failed.example.test') && node('#hostname-rows').textContent.includes('Not found'), 'Missing DNS record is shown');
   assert(!node('#worker-error-row').hidden && node('#worker-error').textContent.includes('Provider unavailable'), 'Last worker error is displayed');
@@ -93,7 +96,7 @@ try {
   assert(node('#hostname-feedback').textContent.includes('Runner started.'), 'Add reports immediate runner launch');
   assert(node('#activity-rows').textContent.includes('Added newhost.example.test; starting the runner.'),
     'Hostname addition appears in status messages');
-  assert(node('#activity-rows').textContent.includes('bmdynip.server.__main__'), 'Status source is a module name');
+  assert(node('#activity-rows').textContent.includes('bmdynip.activity.ManageHostnames'), 'Status source is a module name');
   await add('newhost');
   await wait(() => node('#hostname-feedback').textContent.includes('already exists') && ready(), 'duplicate rejected');
   assert(node('#hostname-rows').children.length === initialCount + 1, 'Duplicate does not create another row');
@@ -161,4 +164,6 @@ try {
 } catch (error) {
   report.dataset.result = 'failed';
   report.textContent = `FAIL: ${error.message}\n${checks.join('\n')}`;
+} finally {
+  await fetch('/__checks-done', {method: 'POST'});
 }

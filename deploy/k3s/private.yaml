@@ -22,4 +22,33 @@ spec:
     matchLabels:
       app.kubernetes.io/name: bmdynip
   policyTypes: [Ingress]
-  ingress: []
+  ingress:
+    - from:
+        - ipBlock:
+            cidr: 192.168.0.0/24
+        # Wintermute masquerades cross-worker traffic through flannel.1.
+        - ipBlock:
+            cidr: 10.42.4.0/32
+      ports:
+        - protocol: TCP
+          port: 49700
+---
+# Wintermute's LAN address routes to the ready pod on either worker.
+apiVersion: v1
+kind: Service
+metadata:
+  name: bmdynip-lab
+  namespace: bmdynip
+spec:
+  type: ClusterIP
+  externalIPs: [192.168.0.239]
+  externalTrafficPolicy: Cluster
+  ipFamilyPolicy: SingleStack
+  ipFamilies: [IPv4]
+  selector:
+    app.kubernetes.io/name: bmdynip
+  ports:
+    - name: http
+      protocol: TCP
+      port: 49700
+      targetPort: http

@@ -3,6 +3,7 @@
 from datetime import datetime, timezone
 from ipaddress import IPv4Address
 
+from bmdynip.constants.DDbMgr import DDbMgr
 from bmdynip.interface.DbMgr import DbMgr
 from bmdynip.interface.TaggedValueDb import TaggedValueDb
 
@@ -22,10 +23,17 @@ class PublicIpDb:
             self.tags.set(self.connection, 'publicIpAddress', str(address))
             self.tags.set(self.connection, 'lastCheckedOn', utc_now())
 
+    def needs_retry(self) -> bool:
+        # Older versions recorded a provider failure without the batch marker.
+        return (self.tags.get(self.connection, DDbMgr.DNS_BATCH_PENDING) is not None
+                or self.tags.get(self.connection, 'lastError') is not None)
+
     def begin(self, record, address: IPv4Address) -> int:
-        hostname = record.domain if record.name == '@' else record.name + '.' + record.domain
+        hostname = record.hostname
         with self.db.transaction():
             self.db.query('SELECT id FROM ModelElement WHERE id=%s FOR UPDATE', (self.connection,))
+            # Commit before the provider can delete a record, even on a reused request.
+            self.tags.set(self.connection, DDbMgr.DNS_BATCH_PENDING, 'true')
             pending = self.db.query(
                 'SELECT cr.id, ip.value FROM ChangeRequest cr '
                 'JOIN ModelElementChangeRequest link ON link.changeRequest=cr.id '
@@ -75,3 +83,4 @@ class PublicIpDb:
                 self.db.execute('UPDATE DnsRecord SET address=%s WHERE id=%s', (str(address), record.id))
             self.tags.set(self.connection, 'lastSubmittedOn' if submitted else 'lastAppliedOn', utc_now())
             self.tags.remove(self.connection, 'lastError')
+            self.tags.remove(self.connection, DDbMgr.DNS_BATCH_PENDING)

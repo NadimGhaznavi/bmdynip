@@ -22,7 +22,7 @@ For MariaDB, manage one password for all TLS-required source accounts.
 
 ## Acceptance
 
-With disposable inputs, provision twice and compare identity without exposing values. Verify refusal for a different target and retention after uninstall. Interrupt rotation between accounts and verify recovery before delivery.
+With disposable inputs, provision twice and compare identity without exposing values. Verify refusal for a different target and retention after native uninstall or container deprovisioning. Interrupt rotation between accounts and verify recovery before delivery.
 
 **Evidence** — Not run. Link tests and record the revision and observed results.
 

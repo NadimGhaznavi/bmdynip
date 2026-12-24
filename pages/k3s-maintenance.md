@@ -1,7 +1,9 @@
 ---
-title: Move BMDynIP before patching a K3s node
-author_profile: true
-layout: single
+title: "Move BMDynIP before patching a K3s node"
+lang: en
+locale: en-US
+language_name: English
+translation_key: bmdynip-k3s-maintenance
 ---
 
 [Documentation index]({{ site.baseurl }}{% link index.md %}) · [K3s installation]({{ site.baseurl }}{% link pages/k3s.md %})

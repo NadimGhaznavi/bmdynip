@@ -1,11 +1,13 @@
 ---
-title: Changelog
-author_profile: true
-layout: single
+title: "Changelog"
+lang: en
+locale: en-US
+language_name: English
+translation_key: bmdynip-changelog
 permalink: /CHANGELOG/
 ---
 
-# Changelog
+[Documentation index]({{ site.baseurl }}{% link index.md %})
 
 All notable changes to this project will be documented in this file.
 
@@ -15,6 +17,52 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ---
 
 ## [Unreleased]
+
+## [3.1.0] - 2026-12-24 @ 16:42
+
+### Summary
+
+BMDynIP retries interrupted DNS updates even if the public IP changes back.
+Operators can reach the K3s interface from the lab LAN, and maintainers can
+trace four application goals separately from deployment and release work.
+The control panel and documentation now share the Bear & Moose visual identity.
+
+### Fixed
+
+- Keep DNS change history visible when recent runner messages fill the log.
+  A lookup now reads only the selected hostname and its expected address.
+- Report unavailable hostname and schedule storage as a service failure.
+  Confirm the saved shared schedule before reporting success.
+- The browser test now waits for actual dialog, save and refresh events
+  instead of advancing the browser clock ahead of the local server.
+- Keep incomplete DNS batches eligible for retry across runner restarts.
+  Added regression checks for native and shared snapshots, including a
+  timeout after deletion and a hostname removed before recovery.
+
+### Added
+
+- Adopted the project BMForge skills and linked four application use cases
+  to the architecture decisions, components and acceptance checks.
+  Separate guides retain deployment, lifecycle and release obligations.
+
+### Changed
+
+- Adopted the shared bmtheme layout for GitHub Pages and grouped guides by task.
+- Restyled the control panel with a responsive status overview, DNS indicators
+  and a compact runner schedule. The landscape ships with the server.
+- Label the submitted address and current DNS status separately in the Web UI.
+  Added checks that disabling automatic updates leaves manual and active runs intact.
+- Separated hostname management and status inquiries from the HTTP handler.
+  Database interfaces own the corresponding transactions. The updater now
+  handles public IP observation even when the managed set is empty.
+- Updated all 14 BMForge skills to the 0.39.1 release. The offline UP
+  guide now explains how to separate operator tasks from system behaviour
+  and when a read-only result warrants its own use case.
+- Adopted BMForge container tools 0.7.0. Operators can verify existing
+  resources without DBA access. Existing container-resources commands
+  delegate to the dedicated scripts.
+- Open the K3s Web UI at `http://bmdynip.lab.osoyalce.com:49700/` on the
+  lab LAN without a port forward.
 
 ## [3.0.2] - 2026-12-19 @ 13:11
 
