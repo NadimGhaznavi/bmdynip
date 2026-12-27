@@ -41,6 +41,6 @@ uses BMUml 1.6.0 and the explicit list of project diagrams. The
 
 ## Project responsibilities
 
-- [Operator goals and supporting interaction](../README.md)
+- [Service actors, goals and supporting interaction](../README.md)
 - [Analysis](../analysis.md), [design](../design.md) and [implementation](../implementation.md)
 - [Test model](../testing.md)

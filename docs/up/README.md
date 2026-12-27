@@ -1,20 +1,38 @@
-# BMDynIP application model
+# BMDynIP service model
 
-An operator needs managed DNS names to follow a changing public IPv4 address.
-The application includes the updater, its Web UI and API, its scheduling
-logic and its persistent state. Public IP services, GoDaddy and the server's
-DNS resolver participate through external interfaces.
+BMDynIP is a general-purpose dynamic DNS service. It keeps selected
+hostnames pointed at the site's public IPv4 address. A human operator
+and an authenticated service can ask BMDynIP to manage a name and
+explain what happened to it.
 
-[Analysis](analysis.md) · [Design](design.md) · [Implementation](implementation.md) · [Deployment](deployment.md) · [Test model](testing.md) · [Latest evaluation](evaluation-03.md)
+**Implementation status.** The human operator's workflows exist today.
+The BMOps flows in [issue #2](https://github.com/NadimGhaznavi/bmdynip/issues/2) describe the agreed service
+direction and the requirements for the next implementation. The current
+Web UI and API do not provide authenticated access for BMOps.
 
-## Operator goals
+[Analysis](analysis.md) · [Current design](design.md) · [Implementation](implementation.md) · [Deployment](deployment.md) · [Test model](testing.md) · [Latest implementation evaluation](evaluation-03.md)
 
-| Use case | What the operator can count on | Where the interaction ends |
+## Primary actors
+
+| Actor | Goal and authority | Where responsibility ends |
 |---|---|---|
-| [UC-01 · Maintain dynamic DNS records](UC-01.md) | Submit the agreed address when an update is due and retry interrupted work. | Submission, a justified skip or a reported failure. DNS visibility is checked separately. |
-| [UC-02 · Manage hostnames](UC-02.md) | Start or stop managing a name without losing its history. | The list reflects the saved choice. Adding a name also reports the launch outcome. |
-| [UC-03 · View DNS status and change history](UC-03.md) | Inspect current evidence without editing a record. | BMDynIP displays what it could observe and identifies unavailable information. The operator interprets it. |
-| [UC-04 · Configure the update schedule](UC-04.md) | Control when future automatic runs are due. | The operator sees the saved schedule or a failure. Running an update belongs to UC-01. |
+| Human operator | Manage operator-selected names, inspect activity, configure the schedule and invoke the updater. | The operator interprets the evidence and decides when to change the selection or schedule. |
+| BMOps | Enroll, inspect and retire an approved allocation for one application and environment. | BMOps authorizes the application, assigns the approved name, records the outcome and checks the application's endpoint separately. |
+
+The application owner asks BMOps for a name. BMOps is the direct caller
+at the BMDynIP boundary. Both actors use the same membership and evidence
+rules, with different authority. BMDynIP validates each caller's authority
+for the requested operation and owns discovery, scheduling, provider
+credentials, submission and retries. See [the service decision](architecture.md#service-boundary).
+
+## Goals and participation
+
+| Use case | Who initiates it | Result |
+|---|---|---|
+| [UC-01 · Maintain dynamic DNS records](UC-01.md) | Operator, time trigger or internal handoff after enrollment | Submit the agreed address, skip unnecessary work or report a failure for retry. |
+| [UC-02 · Manage hostnames](UC-02.md) | Human operator or BMOps | Start or stop management. A saved membership survives a failed immediate launch. |
+| [UC-03 · View DNS status and change history](UC-03.md) | Human operator or BMOps | Inspect observation, submission and resolver evidence. BMOps sees only its authorized allocation. |
+| [UC-04 · Configure the update schedule](UC-04.md) | Human operator | Change future automatic runs independently of an active update. |
 
 Read the [architecture decisions](architecture.md) for shared rules and
 questions that still need the architect. The [first evaluation](evaluation.md) covers recovery. The
@@ -28,15 +46,16 @@ decide whether the service can read live data. It can succeed while
 a provider request fails. An empty managed set is a valid result.
 
 <details>
-<summary>BMDynIP · Who interacts with the application?</summary>
+<summary>BMDynIP · Service actors and goals</summary>
 
 ```json bmuml
 {
   "type": "use-case",
-  "title": "BMDynIP · Who interacts with the application?",
+  "title": "BMDynIP · Service actors and goals",
   "subject": {"id": "system","name": "BMDynIP"},
   "actors": [
-    {"id": "owner","name": "Operator"},
+    {"id": "owner","name": "Human operator","modelId": "actor-operator"},
+    {"id": "bmops","name": "BMOps","modelId": "actor-bmops"},
     {"id": "timer","name": "Native cron"},
     {"id": "sources","name": "IPv4 services"},
     {"id": "provider","name": "DNS provider"},
@@ -55,6 +74,8 @@ a provider request fails. An empty managed set is a valid result.
     {"id": "owner-edit","type": "association","source": "owner","target": "edit"},
     {"id": "owner-view","type": "association","source": "owner","target": "view"},
     {"id": "owner-time","type": "association","source": "owner","target": "time"},
+    {"id": "bmops-edit","type": "association","source": "bmops","target": "edit"},
+    {"id": "bmops-view","type": "association","source": "bmops","target": "view"},
     {"id": "timer-update","type": "association","source": "timer","target": "update"},
     {"id": "sources-update","type": "association","source": "sources","target": "update"},
     {"id": "provider-update","type": "association","source": "provider","target": "update"},
@@ -70,6 +91,8 @@ An association means participation. The operator can run the updater
 directly. Native cron can invoke it on the operator's behalf. In a shared
 pod the clock check belongs inside the application. A successful add
 requests a launch, but a failed launch does not undo membership.
+BMOps participates directly in UC-02 and UC-03 only. Discovery services,
+the DNS provider and the resolver support those workflows through BMDynIP.
 
 ## Related work
 

@@ -8,7 +8,7 @@ A maintainer needs to identify which operator promise a proposed change affects.
 
 ## Analysis
 
-An operator owns the selection of names. The architect owns changes to intent. A maintainer can trace observable behaviour before choosing a design.
+The operator selects names directly. [BMOps](../architecture.md#service-boundary) acts for approved allocations under the service requirements. The architect owns changes to intent. A maintainer can trace observable behaviour before choosing a design.
 
 ## Design
 

@@ -2,9 +2,34 @@
 
 [Application model](README.md) · [Latest evaluation](evaluation-03.md)
 
-These rules reconstruct the documented product behaviour. They guide
-implementation across deployment targets. The architect owns changes to
-intent. The questions at the end remain open.
+D-01 through D-06 describe the existing application. The service decision
+below extends the actor model for [issue #2](https://github.com/NadimGhaznavi/bmdynip/issues/2). The configured
+zone policy and the other questions at the end remain open.
+
+## Service boundary
+
+**D-08 · One dynamic DNS service, two primary actors.** The architect
+approved BMDynIP as a general-purpose service. The human operator and
+BMOps invoke the same [membership](UC-02.md) and [inspection](UC-03.md)
+capabilities. A new caller must have explicit authority for each operation.
+A caller's interface cannot confer broader rights than the caller holds.
+
+- The operator selects operator-managed names. BMOps assigns an approved
+  name on behalf of an application and environment. BMDynIP checks the
+  authenticated caller's authority and protects existing memberships.
+- BMDynIP must expose stable, machine-readable outcomes and recovery
+  instructions independent of the Web UI and database schema. BMOps
+  must be able to recover after a lost response without starting new work.
+- The same access rules apply to all paths to protected information and
+  changes, including existing browser operations. A machine caller must
+  never gain access to another allocation, process logs or credentials.
+- BMDynIP alone discovers the address and performs provider operations.
+  BMOps cannot choose an IP, force a global run, modify the schedule or
+  delete provider records. Enrollment may cause BMDynIP to launch UC-01.
+
+This is a requirements decision. Transport, authentication mechanism,
+storage and the representation of outcomes remain for design. The current
+[HTTP contract](design.md#http-contract) documents the operator interface.
 
 ## One name through four interactions
 
@@ -17,7 +42,7 @@ can be true at once.
 
 | Decision and source | Consequence for design and verification |
 |---|---|
-| D-01 · [Membership belongs to the operator](../../pages/web-interface.md#manage-hostnames) | UC-02 owns the managed set. UC-01 reads the current set on retry. Stopping management preserves the provider record and UC-03 history. |
+| D-01 · [The operator selects managed names](../../pages/web-interface.md#manage-hostnames) | UC-02 owns membership changes. [D-08](#service-boundary) extends selection to authorized allocations. UC-01 reads the current set on retry. Stopping management preserves the provider record and UC-03 history. |
 | D-02 · [Discovery must agree](../../pages/running.md#run-immediately) | UC-01 requires two agreeing public addresses. Counterexample to test — one valid response and one timeout must cause no DNS writes. |
 | D-03 · [Submission and resolution are separate facts](../../pages/running.md#dns-updates-and-retries) | Only a complete provider batch advances the submission snapshot. UC-03 can show a mismatch after success. A lookup alone cannot authorize a rewrite. |
 | D-04 · [Only one writer may operate](../container.md) | UC-01 and UC-02 serialize changes locally. UC-04 can claim a scheduled minute in shared storage. Neither mechanism fences a second host. [Deployment](deployment.md) owns that guarantee. |
