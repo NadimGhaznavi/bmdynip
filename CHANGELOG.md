@@ -18,6 +18,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.0.0] - 2026-12-27 @ 14:42
+
 ### Summary
 
 Operators and BMOps now authenticate over HTTPS with Kerberos. BMOps can
