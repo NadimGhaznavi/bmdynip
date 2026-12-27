@@ -16,6 +16,7 @@ class DBMDynIP:
     CMDB_DATABASES: Final[tuple[tuple[str, str], ...]] = (("BMDynIP", "bmdynip"),)
     CMDB_NETWORK: Final[tuple[tuple[str, str, int], ...]] = (("http", "0.0.0.0", 49700),)
     WEB_REQUEST_TIMEOUT: Final[int] = 15
+    ACCESS_DIRECTORY: Final[str] = "/etc/bmdynip/access"
     WEB_READY_PATH: Final[str] = "/ready"
     WEB_RUNNER_TIMEOUT: Final[int] = 600
     WEB_SERVICE_FILE: Final[str] = "/etc/systemd/system/bmdynip-web.service"

@@ -20,12 +20,27 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Summary
 
-The service model now identifies the human operator and BMOps as primary
-actors. It distinguishes the planned BMOps workflows from the existing
-operator interface. Shared scheduling now has independent
-checks for failed launches and shutdown during a claim.
+Operators and BMOps now authenticate over HTTPS with Kerberos. BMOps can
+recover a saved request, inspect per-name evidence and retire one membership
+without affecting later reuse of the hostname.
+
+### Added
+
+- Provide a loopback test service so BMOps can verify both Kerberos hops
+  with simulated DNS writes.
+- Exercise the allocation lifecycle against disposable MariaDB and verify
+  mutual authentication with a private Kerberos realm.
+- Protect the Web UI and allocation API with HTTPS and Kerberos. Without
+  service configuration, only the readiness probe remains available.
+- Preserve each allocation's identity, launch outcome and submission attempts
+  when a name is retired or another record fails in the same batch.
 
 ### Changed
+
+- Require the full approved hostname and reject a mismatched zone before saving.
+- Show BMOps ownership in place of the operator delete action.
+- Documented service setup and retry rules. The shared deployment requires
+  an access Secret, an HTTPS probe and the additive allocation tables.
 
 - Defined how BMOps can request management and inspect one approved name
   while BMDynIP retains control of DNS updates and scheduling.

@@ -34,6 +34,9 @@ class PublicIpDb:
             self.db.query('SELECT id FROM ModelElement WHERE id=%s FOR UPDATE', (self.connection,))
             # Commit before the provider can delete a record, even on a reused request.
             self.tags.set(self.connection, DDbMgr.DNS_BATCH_PENDING, 'true')
+            allocations = self.db.query("SELECT membership FROM DnsAllocation WHERE recordId=%s",
+                                        (record.id,))
+            membership = allocations[0]['membership'] if allocations else None
             pending = self.db.query(
                 'SELECT cr.id, ip.value FROM ChangeRequest cr '
                 'JOIN ModelElementChangeRequest link ON link.changeRequest=cr.id '
@@ -42,8 +45,9 @@ class PublicIpDb:
                 'WHERE link.modelElement=%s AND host.value=%s AND cr.completed=FALSE ORDER BY cr.id',
                 (self.connection, hostname))
             for request in pending:
-                if request['value'] == str(address):
-                    return request['id']
+                if (request['value'] == str(address)
+                        and self.tags.get(request['id'], 'dnsMembership') == membership):
+                    return self._attempt(membership, request['id'], address)
                 self.db.execute("UPDATE ChangeRequest SET completed=TRUE, status='rejected', "
                                 'completionDate=UTC_TIMESTAMP(6) WHERE id=%s', (request['id'],))
             identity = self.db.insert('INSERT INTO ModelElement (name) VALUES (%s)', (hostname,))
@@ -58,7 +62,20 @@ class PublicIpDb:
             self.tags.set(identity, 'newIpAddress', str(address))
             if record.address:
                 self.tags.set(identity, 'previousIpAddress', str(record.address))
-            return identity
+            if membership:
+                self.tags.set(identity, 'dnsMembership', membership)
+            return self._attempt(membership, identity, address)
+
+    def _attempt(self, membership, identity, address):
+        if membership:
+            self.db.execute('INSERT INTO DnsAttempt (membership,requestId,address,startedAt) '
+                            'VALUES (%s,%s,%s,UTC_TIMESTAMP(6))', (membership, identity, str(address)))
+        return identity
+
+    def _finish_attempt(self, identity, outcome):
+        self.db.execute("UPDATE DnsAttempt SET outcome=%s,finishedAt=UTC_TIMESTAMP(6) "
+                        "WHERE requestId=%s AND outcome='pending' ORDER BY id DESC LIMIT 1",
+                        (outcome, identity))
 
     def succeeded(self, identity: int) -> None:
         with self.db.transaction():
@@ -68,12 +85,14 @@ class PublicIpDb:
 
     def failed(self, identity: int, error: str) -> None:
         with self.db.transaction():
+            self._finish_attempt(identity, 'failed')
             self.db.execute("UPDATE ChangeRequest SET status='failed' WHERE id=%s", (identity,))
             self.tags.set(identity, 'error', error)
             self.tags.set(self.connection, 'lastError', error)
 
     def submitted(self, identity: int) -> None:
         with self.db.transaction():
+            self._finish_attempt(identity, 'submitted')
             self.db.execute("UPDATE ChangeRequest SET status='submitted' WHERE id=%s", (identity,))
             self.tags.remove(identity, 'error')
 

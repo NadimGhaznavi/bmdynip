@@ -39,4 +39,5 @@ class DnsRecordDb:
 
     def remove(self, identity: int) -> bool:
         with self.db.transaction():
-            return bool(self.db.execute('DELETE FROM DnsRecord WHERE id=%s', (identity,)))
+            return bool(self.db.execute('DELETE FROM DnsRecord WHERE id=%s AND NOT EXISTS '
+                                        '(SELECT 1 FROM DnsAllocation WHERE recordId=DnsRecord.id)', (identity,)))

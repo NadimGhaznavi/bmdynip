@@ -32,7 +32,7 @@ runner = importlib.import_module('bmdynip.app.main')
 
 @unittest.skipUnless(os.environ.get('BMDYNIP_TEST_DB_SOCKET'),
                      'Set BMDYNIP_TEST_DB_SOCKET for database checks')
-class LiveRunnerTests(LiveControlFixture):
+class RunnerFixture(LiveControlFixture):
     def setUp(self):
         super().setUp()
         self.runtime = self.root / 'runtime'
@@ -73,6 +73,8 @@ class LiveRunnerTests(LiveControlFixture):
         return [entry for entry in snapshot['messages']
                 if entry['source'] == 'bmdynip.interface.PublicIpDb']
 
+
+class LiveRunnerTests(RunnerFixture):
     def test_ui_names_run_persist_and_unchanged_run_skips_dns(self):
         home = self.add('home')
         self.assertEqual(runner.main(), 0)

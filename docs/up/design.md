@@ -66,9 +66,9 @@ trigger even when the server is configured to drain.
 
 The [handler](../../bmdynip/server/__main__.py) checks writes for a conflicting
 origin or cross-site fetch (403) and requires JSON (415). POST bodies are
-limited to 1,024 bytes with exactly the named fields. These checks provide
-no user authentication. The [LAN boundary](../../pages/web-interface.md#open-the-interface)
-matters for every write.
+limited to 1,024 bytes with exactly the named fields. [ServiceAccess](../../bmdynip/interface/ServiceAccess.py) authenticates both actors before dispatch.
+[Machine requests](service.md) use a separate grant for each approved operation.
+The following paths belong to the operator except for the readiness probe.
 
 | Request | Result | Failure visible to the caller |
 |---|---|---|

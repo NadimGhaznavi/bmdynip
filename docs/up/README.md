@@ -5,12 +5,9 @@ hostnames pointed at the site's public IPv4 address. A human operator
 and an authenticated service can ask BMDynIP to manage a name and
 explain what happened to it.
 
-**Implementation status.** The human operator's workflows exist today.
-The BMOps flows in [issue #2](https://github.com/NadimGhaznavi/bmdynip/issues/2) describe the agreed service
-direction and the requirements for the next implementation. The current
-Web UI and API do not provide authenticated access for BMOps.
-See the [implementation gaps](implementation.md#service-requirements-review)
-and [planned acceptance scenarios](testing.md#bmops-acceptance).
+**Implementation status.** [Issue #2](https://github.com/NadimGhaznavi/bmdynip/issues/2)
+has a [service interface](service.md) and [local tests](testing.md#bmops-acceptance).
+Managed rollout and live acceptance remain separate.
 
 [Analysis](analysis.md) · [Current design](design.md) · [Implementation](implementation.md) · [Deployment](deployment.md) · [Test model](testing.md) · [Latest implementation evaluation](evaluation-03.md)
 

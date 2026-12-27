@@ -87,8 +87,9 @@ Check that `placement` is `wintermute` and `readyNodes` includes `wintermute`.
 
 ## 5. Add the three hostnames
 
-Open [http://islands:30700/](http://islands:30700/) on the trusted LAN.
-The UI has no login. Keep ports `30700` and `49700` private.
+These steps describe the historical pilot. The current build requires
+[authenticated service configuration]({{ site.baseurl }}{% link pages/service.md %}).
+The original pilot manifest provides only readiness with this build.
 
 Enter each label and click **Add hostname**. The UI appends `.osoyalce.com`
 and starts a DNS update immediately. Let each update finish before adding

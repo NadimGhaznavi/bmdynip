@@ -125,3 +125,31 @@ CREATE TABLE IF NOT EXISTS DnsRecord (
     address VARCHAR(45) NULL,
     UNIQUE KEY DnsRecord_domain_name_uq (domain, name)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- Reapplicable additions. Retiring a membership releases only its live record.
+CREATE TABLE IF NOT EXISTS DnsAllocation (
+    allocation VARCHAR(32) COLLATE utf8mb4_bin NOT NULL PRIMARY KEY,
+    membership VARCHAR(32) COLLATE utf8mb4_bin NOT NULL UNIQUE,
+    principal VARCHAR(255) COLLATE utf8mb4_bin NOT NULL,
+    application VARCHAR(40) NOT NULL,
+    environment VARCHAR(8) NOT NULL,
+    hostname VARCHAR(253) NOT NULL,
+    recordId BIGINT UNSIGNED NULL UNIQUE,
+    launch ENUM('unknown','started','failed') NOT NULL DEFAULT 'unknown',
+    createdAt DATETIME(6) NOT NULL,
+    retiredAt DATETIME(6) NULL,
+    FOREIGN KEY (recordId) REFERENCES DnsRecord(id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS DnsAttempt (
+    id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+    membership VARCHAR(32) COLLATE utf8mb4_bin NOT NULL,
+    requestId BIGINT UNSIGNED NOT NULL,
+    address VARCHAR(45) NOT NULL,
+    outcome ENUM('pending','submitted','failed') NOT NULL DEFAULT 'pending',
+    startedAt DATETIME(6) NOT NULL,
+    finishedAt DATETIME(6) NULL,
+    INDEX membership_history (membership,id),
+    INDEX by_request (requestId,id),
+    FOREIGN KEY (membership) REFERENCES DnsAllocation(membership)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;

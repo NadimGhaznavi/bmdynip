@@ -60,10 +60,30 @@ Test results belong to a particular build and environment. The
 
 ## BMOps acceptance
 
-**Planned for [issue #2](https://github.com/NadimGhaznavi/bmdynip/issues/2).** The [operator results](evaluation-03.md#observed-results)
-establish a baseline. All four service scenarios still need executable
-checks and a caller example using the documented machine interface. See
-[implementation gaps](implementation.md#service-requirements-review).
+**Local evaluation · working tree based on 4d8ffdb.** All 177 tests passed
+with a private MariaDB socket, a disposable DNS.TEST realm, TLS for localhost
+and headless Chrome. The six allocation checks also passed after extracting
+the shared HTTPS fixture. They cover replay during launch, an unavailable
+launcher, authority across both interfaces, a mismatched zone, partial
+submission and retirement across reassignment. DNS calls were simulated.
+Chrome used the operator fixture. A separate HTTPS client exercised actual
+Kerberos mutual authentication. The live FreeIPA realm, browser SSO,
+container image and provider remain unverified.
+
+[Allocation tests](../../tests/test_allocations.py) exercise recovery, scope,
+partial batches and retirement with the [service contract](service.md).
+Set BMDYNIP_TEST_REALM only for a disposable DNS.TEST KDC with localhost
+TLS and HTTP, operator and bmops-dynip test keytabs. See the test fixture
+for the filenames. This check is separate from the simulated operator
+used in browser regression tests.
+
+For BMOps interoperability, use a fresh private directory with the realm
+fixtures and the disposable socket settings below. Run
+`PYTHONPATH=tests .venv/bin/python -B -m serve_allocations`.
+The [fixture](../../tests/serve_allocations.py) writes provider.port,
+listens only on localhost and runs the updater with simulated public IP,
+GoDaddy and resolver calls. Create provider.stop there to finish. The
+fixture removes its own database and login on normal exit.
 
 Use a test provider, controllable discovery sources and resolver, a launch
 counter and an enabled schedule. Record the caller's results and check

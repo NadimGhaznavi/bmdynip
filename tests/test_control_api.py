@@ -188,6 +188,8 @@ class LiveControlFixture(unittest.TestCase):
         state = self.root / "state"
         state.mkdir()
         self.server = ThreadingHTTPServer(("127.0.0.1", 0), self.handler_class())
+        self.server.access = SimpleNamespace(tls=None, operators={'operator'},
+                                             accept=lambda header: ('operator', None), grants={})
         self.server.db_factory = self.open_database
         self.server.db_failure = False
         self.server.start_runner = Mock()

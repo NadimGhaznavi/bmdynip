@@ -60,9 +60,7 @@ DNS caching can delay visible changes.
 BMDynIP updates DNS records. To make a service behind the router reachable from
 the Internet, configure the required router port forwarding separately.
 
-The Web UI has no authentication. The workstation in the diagram accesses it
-over the local network; exposing port `49700` would also expose its management
-controls.
+The Web UI requires HTTPS and an authorized Kerberos principal. Keep port 49700 private.
 
 See [Configuration]({{ site.baseurl }}{% link pages/configuration.md %}) for
 hostname and record behaviour, [Web interface]({{ site.baseurl }}{% link pages/web-interface.md %})

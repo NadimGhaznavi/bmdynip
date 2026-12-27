@@ -21,7 +21,9 @@ context and Secret encryption. Create the dedicated `bmdynip` namespace
 and stage the existing DNS provider credential in the external vault named
 in `credentials.json`. Do not put its value into a shell command. Mount the
 public lab CA via `bmdynip-ca` with key `ca.crt`. Only the BMDynIP container needs
-the contents of the two read-only Secret mounts.
+the application Secret mounts. Before upgrading, follow the
+[service contract]({{ site.baseurl }}{% link pages/service.md %}) for the
+schema additions, bmdynip-access Secret and service identity.
 
 Use a private mode 0600 DBA option file with `ssl-ca=/etc/ipa/ca.crt`
 under `[client]`. Supply its absolute path as `dba`.
@@ -59,7 +61,7 @@ to Wintermute's LAN address, `192.168.0.239`. The `bmdynip-lab` Service
 routes TCP 49700 to the ready pod on either worker. Keep the headless
 `bmdynip` Service for the StatefulSet.
 
-**The UI has no login.** Keep the address and port on the trusted LAN.
+**The UI requires Kerberos over HTTPS.** Keep the address and port on the trusted LAN.
 The pod policy allows TCP 49700 from `192.168.0.0/24` and Wintermute's
 Flannel address, `10.42.4.0/32`. Forwarding can mask the original client
 address, so enforce the LAN boundary at the router.
@@ -69,10 +71,10 @@ kubectl --context lab-islands -n bmdynip apply -f deploy/k3s/private.yaml
 kubectl set image --local -f deploy/k3s/shared.yaml "bmdynip=${image:?use the published digest}" -o yaml |
   kubectl --context lab-islands -n bmdynip apply -f -
 kubectl --context lab-islands -n bmdynip rollout status statefulset/bmdynip --timeout=15m
-curl -fsS http://bmdynip.lab.osoyalce.com:49700/ready
+curl -fsS https://bmdynip.lab.osoyalce.com:49700/ready
 ```
 
-Open the [Web UI](http://bmdynip.lab.osoyalce.com:49700/). A pod move
+Open the [Web UI](https://bmdynip.lab.osoyalce.com:49700/). A pod move
 needs no DNS change. If Wintermute goes offline, move the Service's
 `externalIPs` entry and FreeIPA A record together and update the allowed
 Flannel address. K3s flags `externalIPs` as deprecated. Verify the URL after

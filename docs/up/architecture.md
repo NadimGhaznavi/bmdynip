@@ -27,9 +27,10 @@ A caller's interface cannot confer broader rights than the caller holds.
   BMOps cannot choose an IP, force a global run, modify the schedule or
   delete provider records. Enrollment may cause BMDynIP to launch UC-01.
 
-This is a requirements decision. Transport, authentication mechanism,
-storage and the representation of outcomes remain for design. The current
-[HTTP contract](design.md#http-contract) documents the operator interface.
+**D-09 · Kerberos over HTTPS.** The architect selected HTTP Negotiate for
+both primary actors. Use a dedicated BMOps client keytab. The verified
+principal reaches policy before any protected operation. See the
+[service contract](service.md) and [operator interface](design.md#http-contract).
 
 ## One name through four interactions
 
