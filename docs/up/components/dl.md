@@ -2,8 +2,6 @@
 
 [Project scenarios](../README.md) · [bmforge-dl](../../../.agents/skills/bmforge-dl/references/specification.md) `0.4.0` · [Pin](../../../.agents/bmforge/lock.json)
 
-**Starter · unverified.** Identify the checkout, approved change and release owner.
-
 ## Use case
 
 A maintainer requests verification or asks for `dl publish`. The agent
@@ -44,12 +42,14 @@ commit and identify it by its full ID.
 
 ## Artifacts
 
-Link the project instructions, release script and verification procedure.
-Record the client version and the observed task, commit or release tag.
+[Instructions](../../../AGENTS.md), [release script](../../../scripts/new-release.sh) and
+[verification procedure](../testing.md#integrated-procedure). DevLog 2.1.4
+recorded the analysis increment as task 2704 (`c0eb337`) and the design
+increment as task 2707 (`733594b`). No release was requested.
 
 ## Acceptance
 
-In a disposable project, verify tracking precedes discussion, read-only
+For DevLog client testing with an isolated service, verify tracking precedes discussion, read-only
 review, skill installation and resumed edits. Fail the start and verify
 the agent stops before work begins. Check a commit
 and push, a local merge and a release separately. Include an unrelated

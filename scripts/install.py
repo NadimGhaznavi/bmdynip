@@ -37,6 +37,11 @@ def start_web(action: str, network: Network | None = None) -> None:
     service = Path(DBMDynIP.WEB_SERVICE_FILE).name
     systemctl(action, service)
     url = f"http://{destination}:{port}{DBMDynIP.WEB_READY_PATH}"
+    access = Path(DBMDynIP.ACCESS_DIRECTORY)
+    if access.is_dir():
+        service_name = json.loads((access / 'service.json').read_text())['service']
+        hostname = service_name.split('/')[1].split('@')[0]
+        url = f"https://{hostname}:{port}{DBMDynIP.WEB_READY_PATH}"
     opener = build_opener(ProxyHandler({}))
     deadline = time.monotonic() + 10
     while True:
@@ -74,10 +79,12 @@ def start_web(action: str, network: Network | None = None) -> None:
 
 def write_web_service() -> Path:
     service = Path(DBMDynIP.WEB_SERVICE_FILE)
+    access = Path(DBMDynIP.ACCESS_DIRECTORY)
+    environment = f"Environment=BMDYNIP_ACCESS={access}\n" if access.is_dir() else ""
     service.write_text(
         "[Unit]\nDescription=BMDynIP Web UI\nAfter=network.target\n\n"
         "[Service]\nType=exec\nUser=root\n"
-        f"ExecStart={DBMDynIP.INSTALL_DIR}/bin/bmdynip-web\n"
+        f"{environment}ExecStart={DBMDynIP.INSTALL_DIR}/bin/bmdynip-web\n"
         "Restart=on-failure\nRestartSec=2\n\n[Install]\nWantedBy=multi-user.target\n")
     service.chmod(0o644)
     return service

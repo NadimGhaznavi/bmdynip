@@ -240,7 +240,7 @@ class ProvisioningIntegrationTests(unittest.TestCase):
             self.assertEqual(tables, {
                 "ModelElement", "Namespace", "Package", "TaggedValue", "Machine", "SoftwareSystem",
                 "Component", "DeployedComponent", "DataManager", "DataProvider", "ProviderConnection",
-                "ChangeRequest", "ModelElementChangeRequest", "DnsRecord",
+                "ChangeRequest", "ModelElementChangeRequest", "DnsRecord", "DnsAllocation", "DnsAttempt",
             })
             db.execute("INSERT INTO DnsRecord (domain, name) VALUES (%s,%s)", ("example.com", "home"))
             identity = db.insert("INSERT INTO ModelElement (name) VALUES (%s)", ("history",))

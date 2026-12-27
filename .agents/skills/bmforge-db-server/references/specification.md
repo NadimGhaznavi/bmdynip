@@ -4,7 +4,7 @@ lang: en
 locale: en-US
 language_name: English
 component_id: "bmforge.db-server"
-spec_version: "0.6.0"
+spec_version: "0.7.0"
 spec_status: "draft"
 translation_key: bmforge-component-db-server
 ---
@@ -19,7 +19,7 @@ Provide a minimal application-owned database service layer backed by MariaDB usi
 
 ## Approved runtime modules
 
-This is the **complete approved module inventory for the canonical, reusable `DbMgr.py`** in specification `0.6.0`.
+This is the **complete approved module inventory for the canonical, reusable `DbMgr.py`** in specification `0.7.0`.
 
 | Origin | Module | Purpose |
 | --- | --- | --- |
@@ -63,7 +63,7 @@ An `activity/CollectVisit.py` class calls named `VisitorDb` operations and works
 ## Cluster endpoint and transport
 
 Use **`db.lab.osoyalce.com:3306`** for the lab MariaDB cluster. Set the DNS
-name in application configuration and both provisioning manifests. Leave node
+name in application configuration. Leave node
 selection, replication and failover to the cluster. Never substitute a node
 address or implement client-side failover. Use a dedicated disposable endpoint
 and its own CA for integration tests.
@@ -87,12 +87,10 @@ identity checks or switch to a socket on failure.
 - For an explicitly local deployment only, supply an absolute `unix_socket`
   path instead of `ssl_ca`. This uses the local filesystem transport directly.
   An empty socket path or both transport settings is invalid.
-- [Credentials]({{ site.baseurl }}{% link pages/component-credentials.md %})
-  owns one application password and a TLS-required MariaDB account per
-  authorized source. [Containerization]({{ site.baseurl }}{% link pages/component-containerization.md %})
-  manages one owned schema and its grants for the same set of sources.
-  MariaDB `REQUIRE SSL` enforces encryption on the account. Clients enforce
-  the protocol floor and server identity.
+- [BMOps]({{ site.baseurl }}{% link pages/component-bmops.md %}) owns dev database allocation, one password and TLS-required
+  accounts for approved sources. Require runtime SELECT, INSERT, UPDATE
+  and DELETE only. The DBA applies reviewed application migrations under a
+  separate temporary identity. Preserve the catalog and grants on removal.
 
 ## Character set and collation standard
 
@@ -102,12 +100,9 @@ Name **both** settings explicitly when provisioning databases and creating table
 
 MariaDB's `JSON` alias has a type-defined `utf8mb4_bin` collation; preserve that semantic exception and identify it during schema audits rather than converting JSON payloads. Store shared textual identifiers in ordinary columns using the standard pair, not JSON payloads. Frozen source examples may have older or domain-specific collations; their DDL is not the current standard.
 
-For example, in application-owned provisioning/schema code:
+For example, in an application-owned migration against an allocated catalog:
 
 ```sql
-CREATE DATABASE example_app
-  CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
-
 CREATE TABLE example_app.records (
   record_id VARCHAR(64) NOT NULL PRIMARY KEY
 ) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
@@ -147,7 +142,7 @@ Upstream references: [MariaDB charset/collation settings](https://mariadb.com/do
 5. Invalid/missing configuration and a database outage yield explicit errors and do not leave a partially reported success.
 6. Application-internal DB health succeeds while the app can query through its own connection, fails on a simulated outage, and causes the application's aggregate `/health` to become unhealthy; no direct CMDB-to-MariaDB connection is used.
 7. Only the new application's schema and SQL are present; no BMForge/bmgeoip runtime imports. Verify CMDB declarations agree with deployment.
-8. Verify `<app>/interface/DbMgr.py` is an unchanged copy of `components/templates/db-server/interface/DbMgr.py`, with `BMFORGE_COMPONENT` version `0.6.0`. No application SQL, constants or domain names belong in the manager.
+8. Verify `<app>/interface/DbMgr.py` is an unchanged copy of `components/templates/db-server/interface/DbMgr.py`, with `BMFORGE_COMPONENT` version `0.7.0`. No application SQL, constants or domain names belong in the manager.
 9. Verify each `*Db` domain interface delegates SQL execution and transactions to its injected `DbMgr`, while activities and entities have no direct PyMySQL access.
 10. Verify the DB Server uses only approved modules and MariaDB; any infrastructure change must be approved by the user before updating this component specification.
 11. On a dedicated MariaDB test instance, inspect effective database/table/ordinary-text-column charset and collation plus connection variables: all must match `utf8mb4` / `utf8mb4_unicode_ci`; account explicitly for JSON's type-defined exception above. Create two disposable application schemas with the standard, insert matching text identifiers, and verify a cross-database join succeeds without query-level `COLLATE` or casts. An upgrade check must detect a mismatched existing column even when its database default already matches; do not silently convert it.

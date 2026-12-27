@@ -1,6 +1,6 @@
 # Release verification
 
-[Scenarios](README.md) · [Decision source](../../pages/coding-guidelines.md) · [Evidence](evaluation.md)
+[Scenarios](README.md) · [Decision source](../../pages/coding-guidelines.md) · [Current evidence](evaluation-03.md) · [Supporting checks](testing.md#supporting-procedures)
 
 ## Responsibility
 

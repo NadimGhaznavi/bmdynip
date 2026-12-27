@@ -11,7 +11,7 @@ import subprocess
 import tempfile
 import time
 import unittest
-from urllib.error import URLError
+from urllib.error import HTTPError, URLError
 from urllib.request import ProxyHandler, build_opener
 import zipfile
 import pymysql
@@ -679,19 +679,20 @@ class InstallationTests(TemporaryFiles):
             deadline = time.monotonic() + 10
             while True:
                 try:
-                    with opener.open(f"http://127.0.0.1:{port}/", timeout=1) as response:
-                        body = response.read()
+                    opener.open(f"http://127.0.0.1:{port}/", timeout=1)
+                    self.fail("Unconfigured listener exposed the Web UI.")
+                except HTTPError as error:
+                    with error:
+                        self.assertEqual(error.code, 503)
+                        self.assertIn(b'protected_service_unconfigured', error.read())
                     break
                 except (URLError, TimeoutError):
                     if process.poll() is not None or time.monotonic() >= deadline:
                         self.fail("Installed Web UI failed to start.")
                     time.sleep(0.05)
-            self.assertIn(DBMDynIP.VERSION.encode(), body)
-            for path in ("/static/ui.js", "/static/api.js", "/static/style.css",
-                         "/static/ridge.png", "/pages/images/bmdynip-logo.png"):
-                with opener.open(f"http://127.0.0.1:{port}{path}", timeout=2) as response:
-                    self.assertEqual(response.status, 200)
-                    self.assertTrue(response.read())
+            with zipfile.ZipFile(executable) as archive:
+                for asset in ('index.html', 'ui.js', 'api.js', 'style.css', 'ridge.png', 'bmdynip-logo.png'):
+                    self.assertTrue(archive.read('bmdynip/server/static/' + asset))
         finally:
             process.terminate()
             process.communicate(timeout=5)

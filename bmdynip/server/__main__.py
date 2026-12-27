@@ -5,6 +5,7 @@ from contextlib import closing
 from datetime import datetime
 import json
 import logging
+import os
 import re
 import signal
 from urllib.parse import urlsplit
@@ -14,7 +15,11 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from importlib.resources import files
 from pathlib import Path
 
+from bmdynip.activity.Allocations import Allocations, Refused
+from bmdynip.interface.AllocationRequest import authorize
+from bmdynip.interface.ServiceAccess import ServiceAccess, unique_fields
 from bmdynip.activity.ManageHostnames import ManageHostnames, UpdaterBusy
+from bmdynip.activity.ScheduledRunner import ScheduledRunner
 from bmdynip.activity.ViewDnsStatus import ViewDnsStatus
 from bmdynip.constants.DBMDynIP import DBMDynIP
 from bmdynip.app.database import open_database
@@ -49,8 +54,63 @@ ASSETS = {
 
 class ControlHandler(BaseHTTPRequestHandler):
     def setup(self) -> None:
+        self.request.settimeout(DBMDynIP.WEB_REQUEST_TIMEOUT)
+        access = self.server.access
+        if access and access.tls:
+            self.request = access.tls.wrap_socket(self.request, server_side=True)
         super().setup()
-        self.connection.settimeout(DBMDynIP.WEB_REQUEST_TIMEOUT)
+
+    def parse_request(self):
+        if not super().parse_request():
+            return False
+        if self.path == DBMDynIP.WEB_READY_PATH and self.command in ('GET', 'HEAD'):
+            return True
+        access = self.server.access
+        if not access:
+            self.respond(503, {'error': 'protected_service_unconfigured'})
+            return False
+        self.caller, self.reply_token = access.accept(self.headers.get('Authorization', ''))
+        if not self.caller:
+            self.respond(401, {'error': 'authentication_required'})
+            return False
+        if self.path.startswith('/api/v1/allocations/') and self.command == 'POST':
+            return True
+        if self.caller not in access.operators:
+            self.respond(403, {'error': 'denied'})
+            return False
+        return True
+
+    def end_headers(self):
+        if hasattr(self, 'reply_token'):
+            if self.reply_token:
+                self.send_header('WWW-Authenticate', 'Negotiate ' + self.reply_token)
+            elif not self.caller:
+                self.send_header('WWW-Authenticate', 'Negotiate')
+        super().end_headers()
+
+    def allocation(self, operation):
+        if not self.allow_write():
+            return
+        try:
+            data = self.request_fields(None)
+            server = self.server
+            authorize(server.access, self.caller, operation, data, server.domain)
+        except Refused as error:
+            self.respond(error.status, {'error': error.code})
+            return
+        except (ValueError, RecursionError):
+            self.respond(400, {'error': 'invalid'})
+            return
+        activity = Allocations(server.db_factory, server.domain, IpState(server.state_directory),
+                               server.start_runner, DnsLookup())
+        try:
+            value = activity.execute(self.caller, operation, data)
+        except Refused as error:
+            self.respond(error.status, {'error': error.code})
+        except (MySQLError, OSError, ValueError):
+            self.respond(503, {'error': 'unavailable'})
+        else:
+            self.respond(200, value)
 
     def do_GET(self) -> None:
         match = re.fullmatch(r'/api/records/([1-9][0-9]*)/dns', self.path)
@@ -72,6 +132,13 @@ class ControlHandler(BaseHTTPRequestHandler):
             self.serve()
 
     def do_POST(self) -> None:
+        machine = re.fullmatch('/api/v1/allocations/(start|observe|retire)', self.path)
+        if machine:
+            self.allocation(machine[1])
+            return
+        if self.path.startswith('/api/v1/'):
+            self.respond(404, {'error': 'unknown_operation'})
+            return
         if self.path == '/api/runner-schedule':
             self.schedule(mutating=True)
             return
@@ -114,8 +181,8 @@ class ControlHandler(BaseHTTPRequestHandler):
         length = int(self.headers.get('Content-Length', '0'))
         if not 1 <= length <= DBMDynIP.WEB_BODY_LIMIT:
             raise ValueError('Invalid request size.')
-        data = json.loads(self.rfile.read(length))
-        if not isinstance(data, dict) or set(data) != fields:
+        data = json.loads(self.rfile.read(length), object_pairs_hook=unique_fields)
+        if not isinstance(data, dict) or (fields is not None and set(data) != fields):
             raise ValueError('Invalid request fields.')
         return data
 
@@ -214,6 +281,7 @@ class DrainingHTTPServer(ThreadingHTTPServer):
     """Stop accepting connections on SIGTERM, then join accepted requests on close."""
 
     daemon_threads = False
+    scheduled_runner: ScheduledRunner | None = None
 
     def serve_forever(self, poll_interval=0.5):
         stopping = False
@@ -225,18 +293,9 @@ class DrainingHTTPServer(ThreadingHTTPServer):
         previous = signal.signal(signal.SIGTERM, stop)
         self.timeout = poll_interval
         try:
-            last_minute = None
             while not stopping:
-                if isinstance(self.runner_schedule, ScheduleDb):
-                    now = datetime.now().astimezone()
-                    minute = int(now.timestamp()) // 60
-                    if minute != last_minute:
-                        last_minute = minute
-                        try:
-                            if self.runner_schedule.claim(now) and not stopping:
-                                self.start_runner()
-                        except (OSError, ValueError, MySQLError):
-                            logging.error("Scheduled runner unavailable. Retrying next minute.")
+                if self.scheduled_runner is not None:
+                    self.scheduled_runner.tick(datetime.now().astimezone(), lambda: stopping)
                 if not stopping:
                     self.handle_request()
         finally:
@@ -259,19 +318,30 @@ def main() -> None:
         parser.error(str(error))
     state_directory = Configuration.component("Saved state")
     messages = StatusMessages(state_directory / DBMDynIP.STATUS_MESSAGES_FILE)
-    schedule = RunnerSchedule()
-    if Configuration.container():
+    shared = Configuration.container()
+    if shared:
         Credentials.mounted(DBMDynIP.CLUSTER_PAT, r"gd_pat_\S+")
         schedule = ScheduleDb(open_database)
         schedule.read()
-    listener = DrainingHTTPServer if args.drain_on_term or Configuration.container() else ThreadingHTTPServer
+    else:
+        schedule = RunnerSchedule()
+    listener = DrainingHTTPServer if args.drain_on_term or shared else ThreadingHTTPServer
     with closing(RunnerProcess(messages)) as runner, listener((host, port), ControlHandler) as server:
         server.db_factory = open_database
         server.domain = Configuration.domain(Configuration.path())
+        directory = os.environ.get('BMDYNIP_ACCESS')
+        server.access = ServiceAccess.load(directory, server.domain) if directory is not None else None
+        if server.access:
+            with closing(open_database()) as db:
+                db.query('SELECT membership FROM DnsAllocation LIMIT 0')
+                db.query('SELECT membership FROM DnsAttempt LIMIT 0')
         server.state_directory = state_directory
         server.runner_schedule = schedule
         server.start_runner = runner.start
-        print(f"BMDynIP Web UI: http://{host}:{server.server_port}/", flush=True)
+        if shared:
+            server.scheduled_runner = ScheduledRunner(schedule.claim, runner.start)
+        scheme = 'https' if server.access else 'http'
+        print(f"BMDynIP {scheme} listener on {host}:{server.server_port}", flush=True)
         try:
             server.serve_forever()
         except KeyboardInterrupt:

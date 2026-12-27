@@ -11,7 +11,7 @@ import subprocess
 import tempfile
 
 
-BMFORGE_COMPONENT = {"id": "bmforge.installation", "spec_version": "0.5.0"}
+BMFORGE_COMPONENT = {"id": "bmforge.installation", "spec_version": "0.6.0"}
 
 PROJECT_NAME = "__PROJECT_NAME__"
 # Turn this on only after implementing the project's full deployment contract.
@@ -123,7 +123,7 @@ class Installation:
 
     def plan(self, action: str) -> tuple[list[str] | None, list[str]]:
         if not DEPLOYMENT_READY:
-            raise ValueError("Deployment is not configured: implement provisioning, lifecycle, and health checks before enabling it")
+            raise ValueError("Deployment is not configured: implement prerequisite checks, lifecycle, and health checks before enabling it")
         self.ownership = self.read_ownership()
         previous = self.ownership.get("files")
         self.venv_owned = self.ownership.get("venv_owned", False)
@@ -330,11 +330,9 @@ def lifecycle(args):
     native = Installation(Path(__file__).resolve().parents[1])
     # A non-root preview must inventory the same files as the root operation.
     credentials.FILE_ROOT = Path('/etc') / credentials.PROJECT / 'credentials'
-    if args.dba_file and args.dba_file.resolve().is_relative_to(native.destination):
-        raise ValueError("Store operator credentials outside the installation")
 
     native.apply(args.action, check=True)
-    steps = credentials.prepare(mode, args.dba_file)
+    steps = credentials.prepare(mode)
     if args.check:
         return
     if args.decommission:
@@ -352,7 +350,6 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
     parser.add_argument('action', choices=('install', 'upgrade', 'uninstall'))
     parser.add_argument('--check', action='store_true', help='Validate the operation without changing files')
-    parser.add_argument('--dba-file', type=Path, help='Private MariaDB operator options')
     parser.add_argument('--decommission', action='store_true',
                         help='Uninstall only. Also revoke owned credentials after confirmation')
     args = parser.parse_args()

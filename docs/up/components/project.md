@@ -2,34 +2,31 @@
 
 [Project scenarios](../README.md) · [bmforge-project](../../../.agents/skills/bmforge-project/SKILL.md) `0.1.0` · [Pin](../../../.agents/bmforge/lock.json)
 
-**Starter · unverified.** Confirm the project goal and record the decision before treating it as approved.
-
 ## Use case
 
-A maintainer requests a change and reviews its scope and outcome before deciding whether to release it. An unapproved dependency stays an open decision.
-
-[Analysis](#analysis) · [Design](#design) · [Artifacts](#artifacts) · [Acceptance](#acceptance)
+A maintainer needs to identify which operator promise a proposed change affects.
 
 ## Analysis
 
-The architect defines the outcome. The developer identifies the activity, interfaces and entities affected and checks the contract with the maintainer.
+The operator selects names directly. [BMOps](../architecture.md#service-boundary) acts for approved allocations under the service requirements. The architect owns changes to intent. A maintainer can trace observable behaviour before choosing a design.
 
 ## Design
 
-Separate orchestration from data access. Record the change in the project changelog. Keep releases under operator control. Check the native scripts, container scripts or both according to the selected distribution.
-
-## Acceptance
-
-Review an authorized change against its requirement and inspect the changelog. Confirm that a design discussion alone leaves the worktree unchanged.
-
-**Evidence** — Not run. Link tests and record the revision and observed results.
+Start with the [decision record](../architecture.md). For example, a change in how a failure is reported must preserve the difference between a failed save and a failed launch.
 
 ## Artifacts
 
-Link the decision, owning activity and relevant tests.
+[Development guidance](../../../AGENTS.md), [coding guidelines](../../../pages/coding-guidelines.md), [implementation map](../implementation.md) and [changelog](../../../CHANGELOG.md).
+
+## Acceptance
+
+Follow [the saved-name trace](../evaluation-03.md#two-traces-to-repeat) in both directions. Record unresolved changes to intent separately from the code review.
 
 ## Project responsibilities
 
 - [UC-01 · Maintain dynamic DNS records](../UC-01.md)
 - [UC-02 · Manage hostnames](../UC-02.md)
 - [Release verification](../release.md)
+- [UC-03 · View DNS status and change history](../UC-03.md)
+- [UC-04 · Configure the update schedule](../UC-04.md)
+- [UC-07 · Check service readiness](../UC-07.md)

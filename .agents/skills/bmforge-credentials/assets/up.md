@@ -6,7 +6,7 @@
 
 ## Use case
 
-An operator provisions access for a role. Reinstallation reuses the owned credential. A wrong target must stop delivery.
+An operator delivers a non-database secret to a role. Reinstallation reuses the owned credential. A wrong target must stop delivery.
 
 [Analysis](#analysis) · [Design](#design) · [Artifacts](#artifacts) · [Acceptance](#acceptance)
 
@@ -18,11 +18,11 @@ The issuer owns authority, the provisioner verifies identity and destination, an
 
 Declare names and targets in the manifest. Provision through the project scripts. Keep values out of source, diagrams and evidence. An empty declaration needs no provisioning service.
 
-For MariaDB, manage one password for all TLS-required source accounts.
+Keep database delivery with the infrastructure operator outside this manifest.
 
 ## Acceptance
 
-With disposable inputs, provision twice and compare identity without exposing values. Verify refusal for a different target and retention after native uninstall or container deprovisioning. Interrupt rotation between accounts and verify recovery before delivery.
+With disposable inputs, provision twice and compare identity without exposing values. Verify refusal for a different target and retention after native uninstall or workload removal. Verify issuer ownership after revocation.
 
 **Evidence** — Not run. Link tests and record the revision and observed results.
 

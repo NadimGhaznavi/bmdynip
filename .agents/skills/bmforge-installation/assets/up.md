@@ -16,7 +16,7 @@ The operator selects a role. Installation checks prerequisites, applies owned re
 
 ## Design
 
-Use the project lifecycle scripts. A native install records its installation manifest. Preserve credentials on ordinary removal and require confirmation for decommissioning.
+Use the project lifecycle scripts. A native install records its installation manifest. Keep infrastructure outside local state trees. Preserve databases and grants on removal. Confirm any retirement of owned non-database credentials separately.
 
 ## Acceptance
 
