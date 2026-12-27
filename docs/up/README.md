@@ -5,6 +5,8 @@ The application includes the updater, its Web UI and API, its scheduling
 logic and its persistent state. Public IP services, GoDaddy and the server's
 DNS resolver participate through external interfaces.
 
+[Analysis](analysis.md) · [Design](design.md) · [Implementation](implementation.md) · [Deployment](deployment.md) · [Test model](testing.md) · [Latest evaluation](evaluation-03.md)
+
 ## Operator goals
 
 | Use case | What the operator can count on | Where the interaction ends |
@@ -16,7 +18,7 @@ DNS resolver participate through external interfaces.
 
 Read the [architecture decisions](architecture.md) for shared rules and
 questions that still need the architect. The [first evaluation](evaluation.md) covers recovery. The
-[second evaluation](evaluation-02.md) covers the four application goals. The [component pages](components/)
+[second evaluation](evaluation-02.md) covers the four application goals. The [component pages](components/README.md)
 describe engineering capabilities and link back to the obligations they support.
 
 ## Supporting interaction
@@ -87,8 +89,31 @@ Start with the [analysis model](analysis.md) for the vocabulary, shared
 rules and collaborations. The [design model](design.md) connects those responsibilities to each
 interaction, its interfaces and its failure boundaries.
 The [architecture decisions](architecture.md) distinguish current obligations
-from unresolved policy. The component pages are engineering references,
-including unverified starters. They do not add operator goals.
+from unresolved policy. The [implementation map](implementation.md) gives the call paths and data
+owners. The [test model](testing.md) identifies the observation that would
+disprove each claim. [Engineering procedures](components/README.md) describe
+the current project and remaining gaps separately from operator goals.
+
+## Browse the diagrams
+
+Use a separate documentation environment with
+[BMUml 1.6.0](../../.agents/skills/bmforge-up-docs/assets/requirements-model.txt).
+Run from the project root. Choose an empty output directory. For a draft,
+replace the commit ID with a working-tree label.
+
+```sh
+python -m pip install -r .agents/skills/bmforge-up-docs/assets/requirements-model.txt
+python -m bmuml.pages --project BMDynIP --revision "$(git rev-parse HEAD)" \
+  --logo pages/images/bmdynip-logo.png --output build/up-model \
+  docs/up/README.md docs/up/analysis.md docs/up/design.md \
+  docs/up/UC-01.md docs/up/UC-02.md docs/up/UC-03.md docs/up/UC-04.md \
+  docs/up/UC-07.md docs/up/implementation.md docs/up/deployment.md
+```
+
+Open `build/up-model/index.html` locally. Select **Configure schedule**
+and follow UC-04 to the launch sequence. Select **RunnerProcess** to find
+the other launch path after an add. Check each source range against the
+editable Markdown. Rebuild into a new directory after editing the source.
 
 ## Reviewing a change
 

@@ -1,6 +1,6 @@
 # Architectural decisions
 
-[Application model](README.md) · [Evaluation](evaluation.md)
+[Application model](README.md) · [Latest evaluation](evaluation-03.md)
 
 These rules reconstruct the documented product behaviour. They guide
 implementation across deployment targets. The architect owns changes to
@@ -22,11 +22,7 @@ can be true at once.
 | D-03 · [Submission and resolution are separate facts](../../pages/running.md#dns-updates-and-retries) | Only a complete provider batch advances the submission snapshot. UC-03 can show a mismatch after success. A lookup alone cannot authorize a rewrite. |
 | D-04 · [Only one writer may operate](../container.md) | UC-01 and UC-02 serialize changes locally. UC-04 can claim a scheduled minute in shared storage. Neither mechanism fences a second host. [Deployment](deployment.md) owns that guarantee. |
 | D-05 · [Schedule changes affect future launches](../../pages/web-interface.md#runner-schedule) | UC-04 can disable recurring work without interrupting a run or disabling manual updates. A saved expression provides no evidence of a completed run. |
-
-D-06 · [Readiness](UC-07.md) requires a readable operational snapshot.
-[Startup and probes](../../pages/web-interface.md#service-status-and-troubleshooting)
-can succeed after a provider error. See the [design contracts](design.md)
-for the difference between an HTTP response and a durable outcome.
+| D-06 · [Readiness requires a readable snapshot](../../pages/web-interface.md#service-status-and-troubleshooting) | [UC-07](UC-07.md) can succeed after a provider error. The [probe](design.md#http-contract) reports whether the service can read its data. |
 
 ## Decisions still open
 

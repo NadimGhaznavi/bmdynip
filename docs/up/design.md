@@ -1,6 +1,6 @@
 # Design · Which action commits first?
 
-[Application model](README.md) · [Analysis](analysis.md) · [Decisions](architecture.md) · [Deployment](deployment.md)
+[Application model](README.md) · [Analysis](analysis.md) · [Decisions](architecture.md) · [Implementation](implementation.md) · [Deployment](deployment.md)
 
 A dashboard edit takes effect before the runner starts. A provider command
 can take effect before the request log records success. A minute is consumed

@@ -21,8 +21,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Summary
 
 Maintainers can trace operator goals and service readiness through editable
-diagrams. Shared scheduling now has independent checks for failed launches
-and shutdown during a claim.
+diagrams to source code and test results. Shared scheduling now has independent
+checks for failed launches and shutdown during a claim.
 
 ### Changed
 
@@ -34,6 +34,9 @@ and shutdown during a claim.
   failure boundaries for retries, launches and readiness.
 - Documented the four operator goals, their shared data and the independent
   readiness check used during startup and routing.
+- Linked each scenario to executable paths, storage, deployment inputs and
+  test cases. Replaced generic component guidance with project references
+  and recorded the limits of local evidence.
 - Separated shared schedule checks from HTTP request handling. The server
   checks for shutdown after claiming a minute and before starting a runner.
 

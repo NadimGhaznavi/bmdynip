@@ -1,6 +1,6 @@
 # Analysis · What has actually changed?
 
-[Application model](README.md) · [Decisions](architecture.md)
+[Application model](README.md) · [Design](design.md) · [Decisions](architecture.md)
 
 Suppose the operator adds `home`. The name appears, the launch fails,
 and a later scheduled run submits an address. The resolver still returns

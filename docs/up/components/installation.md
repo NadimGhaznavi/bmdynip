@@ -2,37 +2,29 @@
 
 [Project scenarios](../README.md) · [bmforge-installation](../../../.agents/skills/bmforge-installation/references/specification.md) `0.6.0` · [Pin](../../../.agents/bmforge/lock.json)
 
-**Starter · unverified.** Confirm the project goal and record the decision before treating it as approved.
-
 ## Use case
 
-An operator installs a native release, upgrades it and eventually removes owned state. A failed upgrade must not record the attempted version as successful.
-
-[Analysis](#analysis) · [Design](#design) · [Artifacts](#artifacts) · [Acceptance](#acceptance)
+The operator needs a replacement installation to retain the configured domain, names, snapshot and schedule.
 
 ## Analysis
 
-The operator selects a role. Installation checks prerequisites, applies owned resources and records success last. Credential retirement is a separate decision.
+An upgrade must distinguish a failed preflight from a replacement that has already stopped the previous service. Retirement has different ownership consequences.
 
 ## Design
 
-Use the project lifecycle scripts. A native install records its installation manifest. Preserve credentials on ordinary removal and require confirmation for decommissioning.
-
-## Acceptance
-
-For a native install, force an upgrade failure and verify the previous version record. Check removal and credential retention separately.
-
-For a Python application, verify the deployed interpreter imports the
-project's pinned BMUml package when the development checkout is unavailable.
-
-**Evidence** — Not run. Link tests and record the revision and observed results.
+Stage dependencies and two executable archives. Preserve installed configuration, use the writer lock during replacement, install the existing schedule and check the restarted service. The native uninstaller also removes its owned database, local account and installed credentials. External resources must survive.
 
 ## Artifacts
 
-Link the lifecycle tests and role configuration. Generated scripts start as stubs.
+[Installer](../../../scripts/install.py), [upgrade](../../../scripts/upgrade.sh), [restart](../../../scripts/restart.sh), [removal](../../../scripts/uninstall.sh) and [database provisioning](../../../bmdynip/interface/DatabaseProvisioning.py).
+
+## Acceptance
+
+[Upgrade tests](../../../tests/test_upgrade.py) check preflight failures and preservation. [Provisioning tests](../../../tests/test_database_provisioning.py) check local ownership. Verify version, dependency imports, cron and readiness separately on an installed target. No target upgrade was attempted.
 
 ## Project responsibilities
 
 - [UC-04 · Configure the update schedule](../UC-04.md)
 - [Deployment and handoff](../deployment.md)
 - [Installation and retirement](../lifecycle.md)
+- [UC-07 · Check service readiness](../UC-07.md)

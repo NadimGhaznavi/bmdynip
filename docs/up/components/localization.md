@@ -1,36 +1,31 @@
-# UC-LOCALIZATION · Read a message in the chosen language
+# UC-LOCALIZATION · Understand the outcome of an edit
 
 [Project scenarios](../README.md) · [bmforge-localization](../../../.agents/skills/bmforge-localization/references/specification.md) `0.1.0` · [Pin](../../../.agents/bmforge/lock.json)
 
-**Starter · unverified.** Confirm the project goal and record the decision before treating it as approved.
-
 ## Use case
 
-A user requests a supported language and sees the appropriate message. An unsupported choice falls back to the documented default.
-
-[Analysis](#analysis) · [Design](#design) · [Artifacts](#artifacts) · [Acceptance](#acceptance)
+An operator needs to tell whether a hostname was saved when an immediate launch failed.
 
 ## Analysis
 
-The request supplies a preference. The catalogue resolves a message key and substitutions without changing the underlying data.
+The stored outcome and the text describing it have different consumers. The UI must preserve the distinction between launch, submission and resolution.
 
 ## Design
 
-Use the local Localizer, DText keys and English catalogue. Keep selection local to the request and machine identifiers stable.
+BMDynIP currently uses English strings in the server and browser. The API supplies an ID and runnerStarted flag on creation. The editor selects its feedback from that result. Language selection and catalogue fallback are not implemented.
+
+## Artifacts
+
+[HTTP response](../../../bmdynip/server/__main__.py), [membership feedback](../../../bmdynip/server/static/ui.js) and [schedule feedback](../../../bmdynip/server/static/schedule.js).
 
 **Pinned references only** — [`Localizer.py`](../../../.agents/skills/bmforge-localization/assets/Localizer.py) · [`DText.py`](../../../.agents/skills/bmforge-localization/assets/DText.py) · [`en.json`](../../../.agents/skills/bmforge-localization/assets/en.json)
 
 ## Acceptance
 
-Compare explicit language selection with the default. Check substitutions and isolation across two requests.
-
-**Evidence** — Not run. Link tests and record the revision and observed results.
-
-## Artifacts
-
-Link the catalogue, message keys, selector and language tests.
+[02-A and 02-C](../testing.md#uc-02) cover visible outcomes. The pinned localization examples are reference material. No additional language or fallback behaviour was verified.
 
 ## Project responsibilities
 
 - [UC-02 · Manage hostnames](../UC-02.md)
 - [UC-03 · View DNS status and change history](../UC-03.md)
+- [UC-04 · Configure the update schedule](../UC-04.md)
