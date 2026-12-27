@@ -6,6 +6,12 @@ description: Use DevLog automatically for every new or resumed project task, inc
 # Track work with DevLog
 
 Apply [our Unified Process](references/usdp.md).
+
+DevLog is an informal time-tracker. It aims to capture the amount of time the
+architect and the AI agent are spending on projects. It is used to guide the
+architect on time-management, and also as a way to see the larger work, across
+projects and time.
+
 DevLog uses the GitHub repository in the checkout’s `origin` to identify
 the project whose time it tracks. Start in the checkout that owns the request.
 Run `dl start` at the repository root before every new or resumed task.
@@ -27,6 +33,19 @@ matching command **once** for each authorized operation.
 | `git commit` and push | `dl commit "$message"` | Stages all changes, commits, closes the task and pushes. Check every path and confirm push authority first. |
 | `git merge` | `dl merge "$branch" "$message"` | Creates a local merge commit on the current branch and closes the task without pushing. |
 | Publish with `scripts/new-release.sh` | `dl publish "$version" "$codename"` | Runs the existing script and records new release tags. Append `"$next_branch"` only when specified. The timer is unchanged. |
+
+## Decide when a task starts
+
+One goal of DevLog is to avoid losing time. When an assignment spans
+multiple tasks, their combined duration should approximate the elapsed
+time spent actively working on the assignment.
+
+Start tracking as soon as the architect begins interacting with the agent
+about project work. Minimize gaps when transitioning between tasks.
+
+The architect may run several concurrent sessions. This can limit the
+accuracy of elapsed-time measurements. Continue to follow the normal
+tracking procedure and let DevLog manage task selection and resumption.
 
 ## Decide when a task ends
 

@@ -1,6 +1,6 @@
 ---
 name: bmforge-credentials
-description: Declare application credentials, provision or reuse them through FreeIPA Vault, verify native or K3s delivery, and separate credential revocation from routine uninstall.
+description: Declare non-database application credentials, provision or reuse them through FreeIPA Vault, verify native or K3s delivery, and separate credential revocation from routine uninstall.
 ---
 
 # Application credentials
@@ -9,7 +9,7 @@ Apply [our Unified Process](references/usdp.md).
 Trace a credential through the [design](references/usdp/design.md) to its owner, recipients and retirement decision.
 
 Read `references/specification.md` and `references/engineering-contract.md`.
-This skill implements `bmforge.credentials` 0.2.0 and is mandatory for new projects. A project with no secrets keeps
+This skill implements `bmforge.credentials` 0.3.0 and is mandatory for new projects. A project with no secrets keeps
 an empty manifest and needs no credential infrastructure.
 
 1. Identify the owner, issuing system, target environment, role, consumer
@@ -24,16 +24,11 @@ an empty manifest and needs no credential infrastructure.
    files or a specific K3s namespace. Verify the selected Kerberos identity,
    realm and Kubernetes context before any live operation. Applications read
    the delivered files. Keep the provisioner's authority out of the workload.
-   For MariaDB use `db.lab.osoyalce.com:3306` in the lab and declare one
-   `account_hosts` list of exact IPv4 addresses or disjoint dotted-mask
-   networks per username. Use one Vault password, `REQUIRE SSL` per source,
-   and TLS 1.3 with explicit CA and hostname verification for DBA operations.
-   Inspect ownership before changing the source set. Reconcile interrupted
-   rotation against every login before delivery.
-4. Native `uninstall.sh` and container `deprovision-container.sh` retain
-   credentials. Only confirmed `--decommission` retires owned credentials
-   after cleanup. Verify delivery with `scripts/credentials.sh verify`.
-   Keep deliberate single-key rotation and revocation in `credentials.sh`.
+   Declare only secret and external entries. Keep all MariaDB credentials
+   with [BMOps](references/engineering-contract.md#enterprise-it-services).
+4. Preserve credentials on removal. Native confirmed --decommission covers
+   this manifest only. For containers use explicit single-key revocation.
+   Check delivery with `scripts/credentials.sh verify`.
 5. Test provisioning twice, redaction, failure, ownership, read-only previews,
    reinstall and decommission after removal. Report simulated and live
    checks separately. Installing this skill grants no operational authority.

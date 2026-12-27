@@ -296,7 +296,7 @@ preflight_local() {
     done
     local lifecycle_script
     local native=(scripts/install.sh scripts/upgrade.sh scripts/uninstall.sh)
-    local container=(scripts/publish-container.sh scripts/provision-container.sh scripts/verify-container.sh scripts/deprovision-container.sh)
+    local container=(scripts/publish-container.sh)
     local lifecycle_scripts
     case "${distribution}" in
         native) lifecycle_scripts=("${native[@]}") ;;

@@ -12,6 +12,12 @@ Distinguish owned data, operator credentials and dedicated logins. Native cleanu
 
 ## Design
 
+Use the [BMOps skill](../../.agents/skills/bmops/SKILL.md) for infrastructure
+requests. BMDynIP still uses the containerization 0.7.0 resource commands
+and the credentials 0.2.0 helper. The newer BMForge guidance assigns
+database provisioning to BMOps. Moving these operations requires a separate
+handoff that preserves existing resources and credentials.
+
 The native installer provisions local resources. The container resource helper and credential helper manage separate responsibilities. A failed preflight must leave existing resources intact.
 
 ## Artifacts

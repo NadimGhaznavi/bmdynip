@@ -18,6 +18,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Summary
+
+Maintainers can build the DNS recovery diagram locally and consult the
+BMOps service instructions from the checkout.
+
+### Changed
+
+- Updated the BMForge manager and 13 skills to the 0.40.0 release, including
+  DevLog. Kept the containerization 0.7.0 scripts for existing installations.
+- Added the BMOps 0.7.0 skill and pinned BMUml 1.2.0 for the application
+  and 1.6.0 for the separate documentation build.
+
 ## [3.1.0] - 2026-12-24 @ 16:42
 
 ### Summary

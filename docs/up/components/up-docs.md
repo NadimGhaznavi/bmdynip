@@ -1,6 +1,6 @@
 # UC-UP-DOCS · Review a change against its purpose
 
-[Project scenarios](../README.md) · [bmforge-up-docs](../../../.agents/skills/bmforge-up-docs/references/specification.md) `0.9.0` · [Pin](../../../.agents/bmforge/lock.json)
+[Project scenarios](../README.md) · [bmforge-up-docs](../../../.agents/skills/bmforge-up-docs/references/specification.md) `0.11.0` · [Pin](../../../.agents/bmforge/lock.json)
 
 **Starter · unverified.** Confirm the project goal and record the decision before treating it as approved.
 
@@ -35,6 +35,19 @@ A successful rehearsal leaves live deployment unverified.
 **Evidence** — Not run. Link tests and record the revision and observed results.
 
 ## Artifacts
+
+The application uses [BMUml 1.2.0](../../../requirements.txt). To browse
+[UC-01](../UC-01.md) locally, run these commands from the repository root
+with a separate documentation environment active. Choose a new output directory.
+
+```sh
+python -m pip install -r .agents/skills/bmforge-up-docs/assets/requirements-model.txt
+python -m bmuml.pages --project BMDynIP --revision "working tree" \
+  --output /tmp/bmdynip-model docs/up/UC-01.md
+```
+
+Open `/tmp/bmdynip-model/index.html` and follow the diagram's source link
+back to the scenario.
 
 Link the affected scenarios from the index. The [local manager](../../../.agents/bmforge/manage.py) creates initial copies.
 

@@ -1,6 +1,6 @@
 # UC-GITHUB-PAGES · Find a published guide
 
-[Project scenarios](../README.md) · [bmforge-github-pages](../../../.agents/skills/bmforge-github-pages/references/specification.md) `0.2.0` · [Pin](../../../.agents/bmforge/lock.json)
+[Project scenarios](../README.md) · [bmforge-github-pages](../../../.agents/skills/bmforge-github-pages/references/specification.md) `0.3.0` · [Pin](../../../.agents/bmforge/lock.json)
 
 **Documentation delivery.** The [index](../../../index.md) links to operator and developer
 guides. The [site configuration](../../../_config.yml) selects the shared theme.

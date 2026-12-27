@@ -1,6 +1,6 @@
 # UC-DB-SERVER · Save a complete domain change
 
-[Project scenarios](../README.md) · [bmforge-db-server](../../../.agents/skills/bmforge-db-server/references/specification.md) `0.6.0` · [Pin](../../../.agents/bmforge/lock.json)
+[Project scenarios](../README.md) · [bmforge-db-server](../../../.agents/skills/bmforge-db-server/references/specification.md) `0.7.0` · [Pin](../../../.agents/bmforge/lock.json)
 
 **Starter · unverified.** Confirm the project goal and record the decision before treating it as approved.
 

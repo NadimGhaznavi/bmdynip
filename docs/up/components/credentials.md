@@ -1,6 +1,6 @@
 # UC-CREDENTIALS · Reuse a credential after reinstall
 
-[Project scenarios](../README.md) · [bmforge-credentials](../../../.agents/skills/bmforge-credentials/references/specification.md) `0.2.0` · [Pin](../../../.agents/bmforge/lock.json)
+[Project scenarios](../README.md) · [bmforge-credentials](../../../.agents/skills/bmforge-credentials/references/specification.md) `0.3.0` · [Pin](../../../.agents/bmforge/lock.json)
 
 **Starter · unverified.** Confirm the project goal and record the decision before treating it as approved.
 

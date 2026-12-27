@@ -30,8 +30,8 @@ running it. The checkpoint and release approvals still apply.
 | Distribution | Required scripts |
 | --- | --- |
 | `native` | `install.sh`, `upgrade.sh`, `uninstall.sh` |
-| `container` | `publish-container.sh`, `provision-container.sh`, `verify-container.sh`, `deprovision-container.sh` |
-| `both` | All seven |
+| `container` | `publish-container.sh` |
+| `both` | All four |
 
 Use [Installation Scripts]({{ site.baseurl }}{% link pages/installation-scripts.md %})
 and [Containerization]({{ site.baseurl }}{% link pages/component-containerization.md %})

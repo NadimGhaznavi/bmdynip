@@ -44,6 +44,14 @@ available and the owner approves adoption, resume in the consumer, apply
 the approved change and rerun the original scenario. Report the version
 actually tested and the result.
 
+## Enterprise IT services
+
+When an application needs infrastructure, including HTTPS without a database,
+use the project's approved skill from [BMOps](https://github.com/NadimGhaznavi/bmops).
+BMOps operates the infrastructure and owns the service catalogue and procedures.
+If the skill or service is missing or its ownership is unclear, stop and
+[report the gap](#check-upstream-ownership). Verify the outcome in the application.
+
 ## Required behaviour
 
 1. **Implement only requested capability.** Reuse the chosen patterns and the project's existing conventions. Do not add generic frameworks, brokers, caches, background supervisors, feature switches, or other infrastructure without a concrete requirement.
@@ -75,11 +83,12 @@ Use [Installation]({{ site.baseurl }}{% link pages/component-installation.md %})
 for native install, upgrade and uninstall. Record the last successfully
 installed version and ownership under the native application's `BASE_DIR`.
 Use [Containerization]({{ site.baseurl }}{% link pages/component-containerization.md %})
-for image publication and separate resource provisioning and deprovisioning.
+for the project publisher. Request image publication through BMOps.
+Preserve databases, grants and volumes on removal.
 The orchestrator owns workload rollout. Both distributions use the
 [credentials contract]({{ site.baseurl }}{% link pages/component-credentials.md %}).
 Ordinary removal retains credentials. Confirmed decommission revokes
-owned credentials last. Test the actual lifecycle before claiming readiness.
+only owned non-database credentials last. Test the actual lifecycle before claiming readiness.
 
 ## Review one scenario at a time
 

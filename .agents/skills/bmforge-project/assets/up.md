@@ -6,7 +6,8 @@
 
 ## Use case
 
-A maintainer requests a change and reviews its scope and outcome before deciding whether to release it. An unapproved dependency stays an open decision.
+Who needs this change and what must they be able to do? Link the affected
+scenario and the architect's decision. Keep proposals distinct from agreed requirements.
 
 [Analysis](#analysis) · [Design](#design) · [Artifacts](#artifacts) · [Acceptance](#acceptance)
 
@@ -18,9 +19,13 @@ The architect defines the outcome. The developer identifies the activity, interf
 
 Separate orchestration from data access. Record the change in the project changelog. Keep releases under operator control. Check the native scripts, container scripts or both according to the selected distribution.
 
+For infrastructure, link the BMOps request and the application check
+that demonstrates the required outcome.
+
 ## Acceptance
 
-Review an authorized change against its requirement and inspect the changelog. Confirm that a design discussion alone leaves the worktree unchanged.
+What observation would demonstrate the actor's goal? Compare it with the
+test result. Confirm that a design discussion alone leaves the worktree unchanged.
 
 **Evidence** — Not run. Link tests and record the revision and observed results.
 

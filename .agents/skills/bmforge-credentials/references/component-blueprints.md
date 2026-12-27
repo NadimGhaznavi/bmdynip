@@ -22,7 +22,7 @@ Installing the Codex skills does not install an application. Test every selected
 [Installation]({{ site.baseurl }}{% link pages/component-installation.md %})
 with a versioned `/opt/prod` footprint even for a custom library or client-only program.
 [Containerization]({{ site.baseurl }}{% link pages/component-containerization.md %})
-owns publication and resource management independently. Both use the project's credential helper. Use DevLog's frozen role-aware example only when a genuine split client/server topology is required.
+supplies the project publisher. Request image publication and other infrastructure through [BMOps]({{ site.baseurl }}{% link pages/component-bmops.md %}). Both distributions use the project helper only for non-database credentials. Use DevLog's frozen role-aware example only when a genuine split client/server topology is required.
 
 The optional [Timeline Editing component]({{ site.baseurl }}{% link pages/component-timeline.md %}) requires HTTP. Select both skills explicitly, or add timeline to a project with HTTP already pinned; the manager checks the prerequisite before writing files.
 
