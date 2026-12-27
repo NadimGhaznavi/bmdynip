@@ -84,7 +84,8 @@ insufficient evidence for removing an artifact.
 ## Read across the models
 
 Start with the [analysis model](analysis.md) for the vocabulary, shared
-rules and collaborations. Each goal above has its own analysis and design.
+rules and collaborations. The [design model](design.md) connects those responsibilities to each
+interaction, its interfaces and its failure boundaries.
 The [architecture decisions](architecture.md) distinguish current obligations
 from unresolved policy. The component pages are engineering references,
 including unverified starters. They do not add operator goals.

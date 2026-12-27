@@ -20,8 +20,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Summary
 
-Maintainers can build the DNS recovery diagram locally and consult the
-BMOps service instructions from the checkout.
+Maintainers can trace operator goals and service readiness through editable
+diagrams. Shared scheduling now has independent checks for failed launches
+and shutdown during a claim.
 
 ### Changed
 
@@ -29,9 +30,12 @@ BMOps service instructions from the checkout.
   DevLog. Kept the containerization 0.7.0 scripts for existing installations.
 - Added the BMOps 0.7.0 skill and pinned BMUml 1.2.0 for the application
   and 1.6.0 for the separate documentation build.
-
+- Added editable diagrams for the five interactions and documented the
+  failure boundaries for retries, launches and readiness.
 - Documented the four operator goals, their shared data and the independent
   readiness check used during startup and routing.
+- Separated shared schedule checks from HTTP request handling. The server
+  checks for shutdown after claiming a minute and before starting a runner.
 
 ## [3.1.0] - 2026-12-24 @ 16:42
 

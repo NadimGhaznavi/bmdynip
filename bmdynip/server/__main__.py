@@ -15,6 +15,7 @@ from importlib.resources import files
 from pathlib import Path
 
 from bmdynip.activity.ManageHostnames import ManageHostnames, UpdaterBusy
+from bmdynip.activity.ScheduledRunner import ScheduledRunner
 from bmdynip.activity.ViewDnsStatus import ViewDnsStatus
 from bmdynip.constants.DBMDynIP import DBMDynIP
 from bmdynip.app.database import open_database
@@ -214,6 +215,7 @@ class DrainingHTTPServer(ThreadingHTTPServer):
     """Stop accepting connections on SIGTERM, then join accepted requests on close."""
 
     daemon_threads = False
+    scheduled_runner: ScheduledRunner | None = None
 
     def serve_forever(self, poll_interval=0.5):
         stopping = False
@@ -225,18 +227,9 @@ class DrainingHTTPServer(ThreadingHTTPServer):
         previous = signal.signal(signal.SIGTERM, stop)
         self.timeout = poll_interval
         try:
-            last_minute = None
             while not stopping:
-                if isinstance(self.runner_schedule, ScheduleDb):
-                    now = datetime.now().astimezone()
-                    minute = int(now.timestamp()) // 60
-                    if minute != last_minute:
-                        last_minute = minute
-                        try:
-                            if self.runner_schedule.claim(now) and not stopping:
-                                self.start_runner()
-                        except (OSError, ValueError, MySQLError):
-                            logging.error("Scheduled runner unavailable. Retrying next minute.")
+                if self.scheduled_runner is not None:
+                    self.scheduled_runner.tick(datetime.now().astimezone(), lambda: stopping)
                 if not stopping:
                     self.handle_request()
         finally:
@@ -259,18 +252,22 @@ def main() -> None:
         parser.error(str(error))
     state_directory = Configuration.component("Saved state")
     messages = StatusMessages(state_directory / DBMDynIP.STATUS_MESSAGES_FILE)
-    schedule = RunnerSchedule()
-    if Configuration.container():
+    shared = Configuration.container()
+    if shared:
         Credentials.mounted(DBMDynIP.CLUSTER_PAT, r"gd_pat_\S+")
         schedule = ScheduleDb(open_database)
         schedule.read()
-    listener = DrainingHTTPServer if args.drain_on_term or Configuration.container() else ThreadingHTTPServer
+    else:
+        schedule = RunnerSchedule()
+    listener = DrainingHTTPServer if args.drain_on_term or shared else ThreadingHTTPServer
     with closing(RunnerProcess(messages)) as runner, listener((host, port), ControlHandler) as server:
         server.db_factory = open_database
         server.domain = Configuration.domain(Configuration.path())
         server.state_directory = state_directory
         server.runner_schedule = schedule
         server.start_runner = runner.start
+        if shared:
+            server.scheduled_runner = ScheduledRunner(schedule.claim, runner.start)
         print(f"BMDynIP Web UI: http://{host}:{server.server_port}/", flush=True)
         try:
             server.serve_forever()
