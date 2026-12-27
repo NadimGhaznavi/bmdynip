@@ -1,6 +1,6 @@
 # UC-GITHUB-PAGES · Find a published guide
 
-[Project scenarios](../README.md) · [bmforge-github-pages](../../../.agents/skills/bmforge-github-pages/references/specification.md) `0.2.0` · [Pin](../../../.agents/bmforge/lock.json)
+[Project scenarios](../README.md) · [bmforge-github-pages](../../../.agents/skills/bmforge-github-pages/references/specification.md) `0.3.0` · [Pin](../../../.agents/bmforge/lock.json)
 
 **Documentation delivery.** The [index](../../../index.md) links to operator and developer
 guides. The [site configuration](../../../_config.yml) selects the shared theme.
@@ -27,7 +27,7 @@ The project supplies its title, subtitle, logo and guides. The `bmtheme` single 
 
 Follow a homepage button to a guide and return. Check for one branded header, readable phone navigation and the correct project path. Where translations exist, follow a language link and return to the localized homepage. Record live publication checks separately.
 
-**Evidence** — Not run. Link tests and record the revision and observed results.
+The [local model](../README.md#browse-the-diagrams) is built separately. The site configuration excludes `docs/up`. Publication and live guide navigation remain unverified.
 
 ## Artifacts
 

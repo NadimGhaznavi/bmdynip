@@ -2,43 +2,25 @@
 
 [Project scenarios](../README.md) · [bmforge-testing](../../../.agents/skills/bmforge-testing/references/specification.md) `0.3.0` · [Pin](../../../.agents/bmforge/lock.json)
 
-**Starter · unverified.** Identify the goal, decision owner and build.
-
 ## Use case
 
-A maintainer needs to know whether a change achieves the actor's goal
-without breaking an earlier outcome. A missing prerequisite leaves the
-affected case open.
+The maintainer needs to distinguish locally verified outcomes from missing deployment evidence.
 
 ## Analysis
 
-The designer specifies observations in advance. The tester supplies
-evidence. The owner resolves unclear intent and decides remaining risk.
+An API assertion can show a saved ID. A separate browser observation establishes whether the operator sees the launch failure. A provider substitute can preserve a partial change across runs.
 
 ## Design
 
-Record each agreed outcome and affected scenarios before selecting cases.
-Name the owner and target for each observation. Trace main and exception
-paths to cases, procedures and checks. Keep manual observations explicit.
-Reconcile the required cases with actual results for this build.
-Trace each test dependency to a current observation. Justify retirements,
-preserve shared fixtures and verify the suite without obsolete setup.
+Select a [case](../testing.md) before choosing its fixture. Check normal completion and refusal or interruption. Preserve the persistent state needed to distinguish retries. Inspect skipped cases before reporting a pass.
 
 ## Artifacts
 
-Link the project's model, procedures, tests, fixtures and evaluation.
-The [inventory](../../../.agents/skills/bmforge-testing/assets/obligations.toml),
-[model](../../../.agents/skills/bmforge-testing/assets/model.toml)
-and [review starter](../../../.agents/skills/bmforge-testing/assets/review.md)
-are pinned starting material.
+[Integrated procedure](../testing.md#integrated-procedure), [browser actions](../../../tests/browser-control-check.js), [runner fixture](../../../tests/test_runner_integration.py), [current evaluation](../evaluation-03.md).
 
 ## Acceptance
 
-Show that a deliberately wrong result fails its case. Withhold a required
-fixture and verify the review identifies the gap. In a disposable copy,
-remove the last case for one outcome. Find the missing observation even
-if the remaining tests pass. Rerun repaired cases and affected regressions.
-Record actual evidence and remaining decisions.
+Compare [local observations](../evaluation-03.md#observed-results) with the target owner column in [supporting procedures](../testing.md#supporting-procedures). Missing target evidence remains open even after a clean local run.
 
 ## Project responsibilities
 
@@ -49,3 +31,4 @@ Record actual evidence and remaining decisions.
 - [Deployment and handoff](../deployment.md)
 - [Installation and retirement](../lifecycle.md)
 - [Release verification](../release.md)
+- [UC-07 · Check service readiness](../UC-07.md)

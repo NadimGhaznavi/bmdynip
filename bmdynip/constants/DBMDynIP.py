@@ -4,11 +4,11 @@ from typing import Final
 
 
 class DBMDynIP:
-    VERSION: Final[str] = "3.1.0"
+    VERSION: Final[str] = "4.0.0"
     CMDB_TYPE: Final[str] = "application"
     CMDB_SUBTYPE: Final[str] = "Dynamic DNS Service"
     CMDB_SUPPLIER: Final[str] = "Nadim-Daniel"
-    CMDB_CODENAME: Final[str] = "Sunflower"
+    CMDB_CODENAME: Final[str] = "Gatekeeper"
     CMDB_COMPONENTS: Final[tuple[tuple[str, str], ...]] = (
         ("Configuration", "conf"),
         ("Saved state", "data"),
@@ -16,6 +16,7 @@ class DBMDynIP:
     CMDB_DATABASES: Final[tuple[tuple[str, str], ...]] = (("BMDynIP", "bmdynip"),)
     CMDB_NETWORK: Final[tuple[tuple[str, str, int], ...]] = (("http", "0.0.0.0", 49700),)
     WEB_REQUEST_TIMEOUT: Final[int] = 15
+    ACCESS_DIRECTORY: Final[str] = "/etc/bmdynip/access"
     WEB_READY_PATH: Final[str] = "/ready"
     WEB_RUNNER_TIMEOUT: Final[int] = 600
     WEB_SERVICE_FILE: Final[str] = "/etc/systemd/system/bmdynip-web.service"

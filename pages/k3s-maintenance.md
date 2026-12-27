@@ -29,7 +29,7 @@ scripts/bmdynipctl migrate --from neuromancer --to wintermute
 ```
 
 Wait for **BMDynIP is ready on wintermute** before patching Neuromancer.
-The Web UI stays at `http://islands:30700/`.
+The original pilot address provides only readiness on a build without service credentials.
 
 ## Move from Wintermute to Neuromancer
 

@@ -19,7 +19,15 @@ The architect maintains the intent. The test designer derives expected outcomes 
 Keep a local scenario index and relative links. The project owns the editable copies.
 Use [USDP for agents](../../../.agents/skills/bmforge-up-docs/references/usdp.md)
 to relate a design choice or an observation to the actor's goal. The pinned templates supply starting material.
-Describe the interaction in prose and keep the editable BMUml JSON alongside it.
+Use the [iteration guide](../../../.agents/skills/bmforge-up-docs/references/specification.md#how-to-run-an-iteration)
+to choose an early check. Compare a [small correction](../../../.agents/skills/bmforge-up-docs/references/example.md#a-validation-fix)
+with a [new feature](../../../.agents/skills/bmforge-up-docs/references/example.md#a-notation-feature).
+Reuse existing views. Add editable BMUml JSON where a new interaction or
+tradeoff needs explanation.
+
+To [browse the project model](../../../.agents/skills/bmforge-up-docs/references/specification.md#browse-the-project-model),
+list the reviewed project files here. Build them locally with BMUml.
+On a Pages site link the approved public views from the homepage.
 
 **Pinned references only** — [`scenario.md`](../../../.agents/skills/bmforge-up-docs/assets/scenario.md) · [`example.md`](../../../.agents/skills/bmforge-up-docs/references/example.md)
 
@@ -30,9 +38,13 @@ work entirely outside it. Explain why a read-only result stands alone or
 belongs in another flow.
 Follow a requirement to a check and a changed file back to the requirement.
 Check diagram IDs, endpoints and guard scope against the named path.
+Switch between two views. Trace each reply to its source and revision.
+Check that private inputs stay out of the site and an invalid view stops the build.
 If the application displays diagrams, check keyboard order and guards
-in its integrated view. Review the effects
-on shared rules at release. A missing check remains visible and unverified.
+in its integrated view. Before closing the issue, link the existing
+evaluation and explain what changed after the first check, any residual
+risk and the next decision. Review the effects on shared rules at release.
+A missing check remains visible and unverified.
 A successful rehearsal leaves live deployment unverified.
 
 **Evidence** — Not run. Link tests and record the revision and observed results.

@@ -1,35 +1,29 @@
-# UC-CREDENTIALS · Reuse a credential after reinstall
+# UC-CREDENTIALS · Provide unattended access
 
-[Project scenarios](../README.md) · [bmforge-credentials](../../../.agents/skills/bmforge-credentials/references/specification.md) `0.2.0` · [Pin](../../../.agents/bmforge/lock.json)
-
-**Starter · unverified.** Confirm the project goal and record the decision before treating it as approved.
+[Project scenarios](../README.md) · [bmforge-credentials](../../../.agents/skills/bmforge-credentials/references/specification.md) `0.3.0` · [Pin](../../../.agents/bmforge/lock.json)
 
 ## Use case
 
-An operator provisions access for a role. Reinstallation reuses the owned credential. A wrong target must stop delivery.
-
-[Analysis](#analysis) · [Design](#design) · [Artifacts](#artifacts) · [Acceptance](#acceptance)
+An operator needs unattended access to DNS and the database without putting secret values in project files.
 
 ## Analysis
 
-The issuer owns authority, the provisioner verifies identity and destination, and the application consumes only its delivered credential.
+The native runner inherits CLI authentication. Shared operation consumes mounted credentials. Their issuers and retention rules differ.
 
 ## Design
 
-Declare names and targets in the manifest. Provision through the project scripts. Keep values out of source, diagrams and evidence. An empty declaration needs no provisioning service.
-
-For MariaDB, manage one password for all TLS-required source accounts.
-
-## Acceptance
-
-With disposable inputs, provision twice and compare identity without exposing values. Verify refusal for a different target and retention after native uninstall or container deprovisioning. Interrupt rotation between accounts and verify recovery before delivery.
-
-**Evidence** — Not run. Link tests and record the revision and observed results.
+Native database settings pass through DatabaseEnvironment. Shared startup checks the mounted token. The connection factory reads the mounted password. Existing container tooling still includes database credential delivery. The [BMOps procedure](../../../.agents/skills/bmops/SKILL.md) describes the target ownership for infrastructure requests.
 
 ## Artifacts
 
-Link only the non-secret declaration, delivery logic and redaction tests.
+[Credential checks](../../../bmdynip/interface/Credentials.py), [database environment](../../../bmdynip/interface/DatabaseEnvironment.py), [declaration](../../../credentials.json), [legacy helper](../../../scripts/credentials.py) and [native CLI guide](../../../pages/root-authentication.md).
+
+## Acceptance
+
+[Updater tests](../../../tests/test_updater.py) exercise file protections. [Container tests](../../../tests/test_container.py) refuse missing mounts before external operations. Native uninstall removes installed credentials. The [retention decision](../architecture.md#decisions-still-open) remains open. No rotation was performed.
 
 ## Project responsibilities
 
 - [Installation and retirement](../lifecycle.md)
+- [UC-01 · Maintain dynamic DNS records](../UC-01.md)
+- [UC-07 · Check service readiness](../UC-07.md)

@@ -2,40 +2,31 @@
 
 [Project scenarios](../README.md) · [bmforge-containerization](../../../.agents/skills/bmforge-containerization/references/specification.md) `0.7.0` · [Pin](../../../.agents/bmforge/lock.json)
 
-**Starter · unverified.** Confirm the project goal and record the decision before treating it as approved.
-
 ## Use case
 
-An operator selects a released tag and obtains a verified image digest. A publication that lacks a catalog record remains incomplete.
-
-[Analysis](#analysis) · [Design](#design) · [Artifacts](#artifacts) · [Acceptance](#acceptance)
+The operator needs to distinguish the tested image from the writer actually serving requests.
 
 ## Analysis
 
-The builder identifies the release and tests it. The registry stores the image. The recorder associates its digest with the source.
+Image production, resource ownership and writer activation have different evidence. A successful build cannot establish exclusive access to DNS.
 
 ## Design
 
-Use `scripts/publish-container.sh` to publish the image. Verify the digest and receipt. The operator uses `scripts/provision-container.sh` and `scripts/deprovision-container.sh` for resources. The resource owner runs `scripts/verify-container.sh` to check the existing tree and credential delivery without DBA access. The orchestrator upgrades the workload.
-
-**Pinned references only** — [`container_tool.py`](../../../.agents/skills/bmforge-containerization/assets/scripts/container_tool.py) · [`container.md`](../../../.agents/skills/bmforge-containerization/assets/docs/container.md)
-
-For a stateless container, set both `config` and `database` to `null` in `container.json`. For MariaDB, match both manifests and grant access to one schema from each approved source.
-
-## Acceptance
-
-Check a plain copy of a tagged package, asset and executable without a default ACL. The non-root user must import, read and execute them offline on a read-only root. Verify the workspace, locks and receipts remain private.
-
-Exercise publication with fixtures. Simulate recorder failure and confirm a repeat verifies the receipt without rebuilding. For a stateless container, verify credential delivery without a resource tree. Reject missing or redirected paths, foreign markers and delivery drift. Preserve edited settings and check that verification never calls MariaDB or changes resources. Check retention on deprovision and removal only after confirmed decommission. For MariaDB, check TLS, grants and revocation for every declared source before schema removal.
-
-**Evidence** — Not run. Link tests and record the revision and observed results.
+The shared image uses the Containerfile and a remote database. The Dockerfile builds the node-local pilot. The retained 0.7.0 template still supplies the three resource commands. Moving publication and provisioning to BMOps requires a separate operational handoff.
 
 ## Artifacts
 
-Link the recipe, Containerfile, publisher, diagnostic guide and publication tests.
+[Recipe](../../../container.json), [Containerfile](../../../Containerfile), [publisher](../../../scripts/publish-container.sh), [runbook](../../container.md), [resource lifecycle](../lifecycle.md) and [placement](../deployment.md#builds-and-placement).
+
+**Pinned references only** — [`container_tool.py`](../../../.agents/skills/bmforge-containerization/assets/scripts/container_tool.py) · [`container.md`](../../../.agents/skills/bmforge-containerization/assets/docs/container.md)
+
+## Acceptance
+
+[Container tests](../../../tests/test_container.py) check script equality, legacy help delegation, missing mounts and shared state. Image provenance, UID 65532 access, read-only operation, registry receipt and live replacement still need target evidence.
 
 ## Project responsibilities
 
 - [UC-04 · Configure the update schedule](../UC-04.md)
 - [Deployment and handoff](../deployment.md)
 - [Installation and retirement](../lifecycle.md)
+- [UC-07 · Check service readiness](../UC-07.md)

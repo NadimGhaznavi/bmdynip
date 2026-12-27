@@ -7,7 +7,7 @@ import pymysql
 from pymysql.cursors import DictCursor
 
 
-BMFORGE_COMPONENT = {"id": "bmforge.db-server", "spec_version": "0.6.0"}
+BMFORGE_COMPONENT = {"id": "bmforge.db-server", "spec_version": "0.7.0"}
 
 
 class DbMgr:

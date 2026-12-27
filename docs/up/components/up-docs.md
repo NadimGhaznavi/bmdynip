@@ -1,8 +1,6 @@
 # UC-UP-DOCS · Review a change against its purpose
 
-[Project scenarios](../README.md) · [bmforge-up-docs](../../../.agents/skills/bmforge-up-docs/references/specification.md) `0.9.0` · [Pin](../../../.agents/bmforge/lock.json)
-
-**Starter · unverified.** Confirm the project goal and record the decision before treating it as approved.
+[Project scenarios](../README.md) · [bmforge-up-docs](../../../.agents/skills/bmforge-up-docs/references/specification.md) `0.11.0` · [Pin](../../../.agents/bmforge/lock.json)
 
 ## Use case
 
@@ -32,12 +30,17 @@ in its integrated view. Review the effects
 on shared rules at release. A missing check remains visible and unverified.
 A successful rehearsal leaves live deployment unverified.
 
-**Evidence** — Not run. Link tests and record the revision and observed results.
+See the [model review](../evaluation-03.md#model-review) and [two example traces](../evaluation-03.md#two-traces-to-repeat).
 
 ## Artifacts
 
-Link the affected scenarios from the index. The [local manager](../../../.agents/bmforge/manage.py) creates initial copies.
+The application uses [BMUml 1.2.0](../../../requirements.txt).
+The [separate documentation build](../README.md#browse-the-diagrams)
+uses BMUml 1.6.0 and the explicit list of project diagrams. The
+[local manager](../../../.agents/bmforge/manage.py) owns the skill pins.
 
 ## Project responsibilities
 
-- [UC-01 · Maintain dynamic DNS records](../UC-01.md)
+- [Service actors, goals and supporting interaction](../README.md)
+- [Analysis](../analysis.md), [design](../design.md) and [implementation](../implementation.md)
+- [Test model](../testing.md)

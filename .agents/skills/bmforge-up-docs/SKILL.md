@@ -1,6 +1,6 @@
 ---
 name: bmforge-up-docs
-description: Apply the Unified Software Development Process (USDP) to a project change, design discussion, incident, test plan or release review. Trace a goal to implementation and deployment, or work back from observed behaviour to intent.
+description: Apply the Unified Software Development Process (USDP) to a project change, design discussion, incident, test plan or release review. Build a project model browser locally or for GitHub Pages. Trace a goal to implementation and deployment, or work back from observed behaviour to intent.
 ---
 
 # Use the process
@@ -21,9 +21,29 @@ The architect decides intent. Where the record runs out, distinguish
 Use the [dispatch example](references/example.md) to see how a realization
 and its evidence fit together. Keep the example's assumptions local to it.
 
-Use `references/specification.md` for project conventions and release
-review. Reconcile the mandatory `bmforge-checkpoint` release findings
-with affected scenarios and shared dependencies.
+## Plan and assess an iteration
+
+Use [How to run an iteration](references/specification.md#how-to-run-an-iteration).
+Which uncertainty most threatens the actor's goal? Name the smallest
+observation that would change your plan. Start with read-only evidence.
+Obtain implementation authorization before building a prototype.
+
+Compare [a validation fix](references/example.md#a-validation-fix) with
+[a notation feature](references/example.md#a-notation-feature). Reuse
+the existing case when the rule stands. Model new responsibilities when
+they explain a decision. Derive success and refusal with the actor, then
+refine inputs during design. Let a surprising result send you back to
+the first mistaken assumption. Separate workflow commits are optional.
+
+Before issue closure, [assess the iteration](references/specification.md#assess-the-iteration)
+using the existing evidence. State what passed, what remains at risk and
+what the next iteration should change. For [release review](references/specification.md#release-review)
+reconcile the mandatory `bmforge-checkpoint` findings with affected
+scenarios and shared dependencies.
+
+See how a scenario and an issue can point to
+[a later observation](references/example.md#a-later-observation)
+while the release review keeps its original evidence.
 
 ## Keep the project model useful
 
@@ -46,6 +66,12 @@ with affected scenarios and shared dependencies.
   Explain the outcome in prose for offline readers. Python applications
   include `bmuml==1.2.0` from PyPI. Follow **Editable diagrams** in the
   specification for the asset API. Report defects to the library owner.
+- [Browse the project model](references/specification.md#browse-the-project-model)
+  with `python -m bmuml.pages` and the isolated `assets/requirements-model.txt`
+  build pin. Choose reviewed project files explicitly. Open local output
+  directly, or integrate `assets/project-model.md` with an existing bmtheme
+  site for approved public views. Verify navigation, source lines and revision.
+  Keep publication separate from the build.
 - New projects have starters in `docs/up/components/`. For attached projects
   with this skill, create missing starters only when authorized using
   `python3 .agents/bmforge/manage.py docs --project .`. Preserve local edits.

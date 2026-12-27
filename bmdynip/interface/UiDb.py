@@ -30,10 +30,13 @@ class UiDb:
                      for key in ('lastCheckedOn', 'lastAppliedOn', 'lastSubmittedOn', 'lastError')}
             submitted = state['lastSubmittedOn'] and (not state['lastAppliedOn'] or
                                                       state['lastSubmittedOn'] > state['lastAppliedOn'])
+            allocated = {row['recordId'] for row in self.db.query(
+                'SELECT recordId FROM DnsAllocation WHERE recordId IS NOT NULL')}
             records = []
             for record in DnsRecordDb(self.db).list_records():
                 hostname = record.hostname
                 records.append({'id': record.id, 'name': record.name, 'hostname': hostname,
+                                'allocated': record.id in allocated,
                                 'address': str(record.address) if record.address else None,
                                 'status': ('Submitted' if submitted else 'Current')
                                 if current and str(record.address) == current else 'Pending'})

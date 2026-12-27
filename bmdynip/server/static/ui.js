@@ -178,7 +178,12 @@ function render(data) {
     const dns = dnsResults.get(record.id);
     dnsBadge(row.cells[3].firstChild,
       dns?.expectedAddress === (data.publicIp || record.address) ? dns : null);
-    attribute(row.cells[4].firstChild, 'aria-label', `Delete ${record.hostname}`);
+    const action = row.cells[4].firstChild;
+    if (record.allocated) {
+      action.replaceWith(document.createTextNode('BMOps'));
+    } else {
+      attribute(action, 'aria-label', `Delete ${record.hostname}`);
+    }
     desiredHostnames.push(row);
   }
   const identities = new Set(records.map(record => record.id));

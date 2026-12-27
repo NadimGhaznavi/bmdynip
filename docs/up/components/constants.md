@@ -2,32 +2,27 @@
 
 [Project scenarios](../README.md) · [bmforge-constants](../../../.agents/skills/bmforge-constants/references/specification.md) `0.1.0` · [Pin](../../../.agents/bmforge/lock.json)
 
-**Starter · unverified.** Confirm the project goal and record the decision before treating it as approved.
-
 ## Use case
 
-A maintainer changes a default in one place. Existing consumers continue to use the agreed field names even when display text changes.
-
-[Analysis](#analysis) · [Design](#design) · [Artifacts](#artifacts) · [Acceptance](#acceptance)
+The maintainer needs stable defaults and identifiers across the runner, server and installer.
 
 ## Analysis
 
-The domain owns machine identifiers and defaults. Consumers share that vocabulary across their boundaries.
+Listener defaults and the installed paths have several consumers. The pending marker must retain the same spelling across restarts.
 
 ## Design
 
-Group identifiers by responsibility in the application constants package. Keep the canonical project class and typed defaults separate from locale strings.
-
-## Acceptance
-
-Change a display label and compare serialized keys before and after. Check the release identifier and defaults against their consumers.
-
-**Evidence** — Not run. Link tests and record the revision and observed results.
+DBMDynIP declares literal release metadata, listener defaults, component paths and timeouts. DDbMgr supplies connection defaults and the pending marker. Network validates local overrides before a listener starts.
 
 ## Artifacts
 
-Link constants and the consumers or tests that depend on them.
+[DBMDynIP](../../../bmdynip/constants/DBMDynIP.py), [DDbMgr](../../../bmdynip/constants/DDbMgr.py), [Network](../../../bmdynip/interface/Network.py), [PublicIpDb](../../../bmdynip/interface/PublicIpDb.py).
+
+## Acceptance
+
+[Network tests](../../../tests/test_network.py) check literal defaults, overrides and invalid input. [01-C](../testing.md#uc-01) depends on reading the same marker after interruption.
 
 ## Project responsibilities
 
 - [UC-01 · Maintain dynamic DNS records](../UC-01.md)
+- [UC-07 · Check service readiness](../UC-07.md)

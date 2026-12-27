@@ -2,37 +2,27 @@
 
 [Project scenarios](../README.md) · [bmforge-rca](../../../.agents/skills/bmforge-rca/SKILL.md) `0.1.0` · [Pin](../../../.agents/bmforge/lock.json)
 
-**Starter · unverified.** Confirm the project goal and record the decision before treating it as approved.
-
 ## Use case
 
-An operator reports a symptom and needs a supported explanation. Inconclusive evidence leaves the cause open.
-
-[Analysis](#analysis) · [Design](#design) · [Artifacts](#artifacts) · [Acceptance](#acceptance)
+An operator sees a mismatch after a successful submission and needs evidence before acting.
 
 ## Analysis
 
-The investigator separates observation from hypothesis and uses a local reproduction to test the suspected cause.
+A different resolver answer may reflect cache delay, an external change or a partial replacement. The badge alone cannot distinguish those causes.
 
 ## Design
 
-Use only authorized read-only production evidence and investigate locally. Keep raw production data out of source control. Remediation needs its own scope.
-
-## Acceptance
-
-Compare the failing case with a control. Record what was reproduced and what remains untested without exposing private data.
-
-Contrast invalid local input with a valid request that exposes a gap in
-a shared project we own. In the second case, verify the investigator
-stops and reports the evidence without patching the consumer or filing
-an issue. Repeat the reproduction after approved adoption of the fix.
-
-**Evidence** — Not run. Link tests and record the revision and observed results.
+Compare the observed address, completed submission, latest request and independent lookup. Identify the active writer and time window. Reproduce with controlled provider responses. Keep private diagnostics outside the repository.
 
 ## Artifacts
 
-Link the affected scenario and sanitized regression test when available.
+[Status and history](../UC-03.md), [recovery evaluation](../evaluation.md), [operating guide](../../../pages/running.md) and [provider substitute](../../../tests/test_runner_integration.py).
+
+## Acceptance
+
+[01-B](../testing.md#uc-01) demonstrates one repair path. [03-A](../testing.md#uc-03) verifies lookup labels. Neither establishes the cause of an unexamined live incident. Report unclear upstream ownership before changing a consumer.
 
 ## Project responsibilities
 
 - [Deployment and handoff](../deployment.md)
+- [UC-03 · View DNS status and change history](../UC-03.md)

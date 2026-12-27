@@ -24,6 +24,7 @@ with the last submitted address. MariaDB stores the records and change history.
 
 - [Configuration]({{ site.baseurl }}{% link pages/configuration.md %})
 - [Running and monitoring]({{ site.baseurl }}{% link pages/running.md %})
+- [Kerberos and the BMOps API]({{ site.baseurl }}{% link pages/service.md %})
 - [Root GoDaddy authentication]({{ site.baseurl }}{% link pages/root-authentication.md %})
 
 ## Legacy installations

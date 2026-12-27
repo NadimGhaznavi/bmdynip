@@ -150,8 +150,7 @@ CREDENTIAL_FILES = {
 CONTAINER_FILES = {
     "assets/" + path: "components/templates/containerization/" + path for path in (
         "container.json", "docs/container.md", "scripts/container_tool.py",
-        "scripts/publish-container.sh", "scripts/provision-container.sh", "scripts/verify-container.sh",
-        "scripts/deprovision-container.sh",
+        "scripts/publish-container.sh",
     )
 }
 CONTAINER_FILES["agents/openai.yaml"] = "skills/bmforge-containerization/agents/openai.yaml"
@@ -179,6 +178,7 @@ GRAPHICS_FILES.update({
 UP_FILES = {
     path: "skills/bmforge-up-docs/" + path for path in (
         "agents/openai.yaml", "assets/README.md", "assets/scenario.md", "references/example.md",
+        "assets/requirements-model.txt",
     )
 }
 # Installed path -> repository source. Keep each project pin usable on its own.
@@ -195,7 +195,7 @@ SKILL_FILES = {
         for dest in ("requirements.txt", "scripts/check-cmdb.py", *NATIVE_SCRIPTS)
     },
     "bmforge-credentials": CREDENTIAL_FILES,
-    "bmforge-up-docs": UP_FILES,
+    "bmforge-up-docs": {**UP_FILES, "assets/project-model.md": "pages/project-model.md"},
     "bmforge-checkpoint": {"agents/openai.yaml": "skills/bmforge-checkpoint/agents/openai.yaml"},
     "bmforge-dl": {"agents/openai.yaml": "skills/bmforge-dl/agents/openai.yaml"},
     "bmforge-testing": {
@@ -301,6 +301,8 @@ def require_components(names, installed=()):
 
 def bundle_paths(name):
     """Trace a project pin to its inputs without loading the bundle."""
+    if name not in SKILLS:
+        raise SetupError("Skill absent from this manager's catalogue. Review ownership with the project owner.")
     spec, snapshots = SKILLS[name]
     files = {"SKILL.md": f"skills/{name}/SKILL.md",
              "assets/up.md": f"skills/{name}/assets/up.md"}
@@ -389,9 +391,7 @@ def root_agents(bundles):
                          "with `bmforge-installation`. Record the last successful version under BASE_DIR.")
     if "bmforge-containerization" in bundles:
         lifecycle.append("Follow `bmforge-containerization`. Configure container.json and the image build. "
-                         "Use scripts/publish-container.sh for images, scripts/provision-container.sh, "
-                         "scripts/verify-container.sh "
-                         "and scripts/deprovision-container.sh for resources. Roll out workloads separately.")
+                         "Request image publication through BMOps. Obtain separate approval for rollout.")
     return """# Project engineering instructions
 
 ## Use the process
@@ -463,9 +463,12 @@ under `docs/up/`, never the pins. A starter is unverified.
 Always centralize programmatic identifiers, prepare
 English localization keys from its first user-facing feature, and implement
 each selected lifecycle before the first release.
-Declare credentials in credentials.json without values. Use scripts/credentials.sh
-to verify delivery. Removal destroys owned data and configuration. Only --decommission
-also revokes owned credentials after confirmation. Preview with --check.
+For infrastructure, including HTTPS without a database, follow
+[BMOps](.agents/skills/bmforge-project/references/engineering-contract.md#enterprise-it-services).
+Declare only non-database secrets in credentials.json without values.
+Use scripts/credentials.sh to verify them. Keep database provisioning,
+grants, delivery and retirement with infrastructure operators. Never
+remove infrastructure resources or their credentials during uninstall.
 Add translations only when requested, never by guessing. Invoke other
 components as needed.
 Follow each selected skill's local
@@ -1004,8 +1007,7 @@ def start_check(args):
     if available:
         print("User approval required for any upgrade. No updates were applied.")
     if incomplete:
-        print("Incomplete update check. Retry with the manager from a trusted BMForge checkout. "
-              "No files were changed.", file=sys.stderr)
+        print("Incomplete update check. No files were changed.", file=sys.stderr)
         return 2
     if not available and not modified and not manager_changed:
         print("All pinned BMForge skills are current against the local source snapshot. No files were changed.")

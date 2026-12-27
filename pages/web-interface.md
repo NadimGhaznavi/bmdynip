@@ -12,11 +12,11 @@ translation_key: bmdynip-web-interface
 
 ## Open the interface
 
-On the lab LAN, open [BMDynIP](http://bmdynip.lab.osoyalce.com:49700/).
-For a legacy native installation, open `http://<server-address>:49700/`.
-
-**The interface has no authentication.** Anyone who can reach it can manage
-hostnames and change the runner schedule.
+Open the configured HTTPS hostname on port 49700 with an operator
+Kerberos ticket and a browser configured for Negotiate at that exact host.
+In the lab use [BMDynIP](https://bmdynip.lab.osoyalce.com:49700/).
+The [service contract]({{ site.baseurl }}{% link pages/service.md %})
+describes setup. Only the readiness probe permits anonymous access.
 
 The interface displays:
 
@@ -70,7 +70,7 @@ visible changes.
 Click **Delete** and confirm to stop managing the hostname. Its existing
 GoDaddy A record and change history are retained.
 
-Hostname changes persist across reloads.
+Hostname changes persist across reloads. BMOps retires its own names through the service interface.
 
 ## Runner schedule
 
@@ -136,16 +136,10 @@ to start the Web UI:
 
 ```sh
 python3 -m venv .venv
-.venv/bin/python -m pip install -r requirements.txt
-.venv/bin/python -m bmdynip.server
+.venv/bin/python -m pip install -r requirements-service.txt
+BMDYNIP_ACCESS=/path/to/access .venv/bin/python -m bmdynip.server
 ```
 
-Open [http://127.0.0.1:49700/](http://127.0.0.1:49700/).
-
-To access the development server from another machine, start it with:
-
-```sh
-.venv/bin/python -m bmdynip.server --host 0.0.0.0
-```
+Use the HTTPS hostname configured for the test service.
 
 Stop the development server with Ctrl+C.

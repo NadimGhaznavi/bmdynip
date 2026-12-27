@@ -18,6 +18,52 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.0.0] - 2026-12-27 @ 14:42
+
+### Summary
+
+Operators and BMOps now authenticate over HTTPS with Kerberos. BMOps can
+recover a saved request, inspect per-name evidence and retire one membership
+without affecting later reuse of the hostname.
+
+### Added
+
+- Provide a loopback test service so BMOps can verify both Kerberos hops
+  with simulated DNS writes.
+- Exercise the allocation lifecycle against disposable MariaDB and verify
+  mutual authentication with a private Kerberos realm.
+- Protect the Web UI and allocation API with HTTPS and Kerberos. Without
+  service configuration, only the readiness probe remains available.
+- Preserve each allocation's identity, launch outcome and submission attempts
+  when a name is retired or another record fails in the same batch.
+
+### Changed
+
+- Require the full approved hostname and reject a mismatched zone before saving.
+- Show BMOps ownership in place of the operator delete action.
+- Documented service setup and retry rules. The shared deployment requires
+  an access Secret, an HTTPS probe and the additive allocation tables.
+
+- Defined how BMOps can request management and inspect one approved name
+  while BMDynIP retains control of DNS updates and scheduling.
+- Distinguished the allocation reference from the lifetime of a managed
+  hostname. Documented how a lost reply and a later reassignment affect
+  the caller's authority and history. Mapped the four planned BMOps
+  acceptance scenarios to gaps in the current application.
+- Updated the BMForge manager and 13 skills to the 0.40.0 release, including
+  DevLog. Kept the containerization 0.7.0 scripts for existing installations.
+- Added the BMOps 0.7.0 skill and pinned BMUml 1.2.0 for the application
+  and 1.6.0 for the separate documentation build.
+- Added editable diagrams for the five interactions and documented the
+  failure boundaries for retries, launches and readiness.
+- Documented the four operator goals, their shared data and the independent
+  readiness check used during startup and routing.
+- Linked each scenario to executable paths, storage, deployment inputs and
+  test cases. Replaced generic component guidance with project references
+  and recorded the limits of local evidence.
+- Separated shared schedule checks from HTTP request handling. The server
+  checks for shutdown after claiming a minute and before starting a runner.
+
 ## [3.1.0] - 2026-12-24 @ 16:42
 
 ### Summary

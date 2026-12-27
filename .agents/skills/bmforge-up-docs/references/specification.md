@@ -5,7 +5,7 @@ locale: en-US
 language_name: English
 translation_key: bmforge-component-up-docs
 component_id: "bmforge.up-docs"
-spec_version: "0.9.0"
+spec_version: "0.11.0"
 spec_status: "draft"
 ---
 
@@ -107,6 +107,71 @@ A web application can serve the packaged files through its own static routes.
 Report unsupported notation and rendering defects to BMUml with the smallest
 reproducing view. The pin supplies source and prose for offline readers.
 
+## Browse the project model
+
+A reader comparing a normal reply with a refusal needs to see which
+interaction changed and where it was defined. Keep the titled `json bmuml`
+fences in the project's own `docs/up/` Markdown. Build the Bear & Moose
+browser from those files with BMUml. Keep the surrounding explanation,
+design links and evidence in the scenario. Never maintain a gallery of
+screenshots, copied JSON or starter examples as the model. Where the
+same element occurs in several views, give it the same `modelId` so the
+reader can follow it across them. A repeated local `id` implies no link.
+
+**Choose the inputs.** List the reviewed files explicitly in reading
+order. Each must contain a real view. Review every fence, including names,
+notes and labels, when the list or a selected file changes. For a public
+site approve the source destinations too. Omit private material, operational
+records, local books and other projects. Keep the model local if there is
+no public selection. Never scan the checkout or upload Markdown as assets.
+
+**Open locally.** Use a separate Python 3.10+ environment for the documentation
+build. The UP pin supplies `assets/requirements-model.txt`. Install it once
+with approval, using the exact wheel from PyPI or an offline copy. From
+a clean checkout, name the project's actual files and a new output directory.
+For a project with two reviewed scenarios the commands might be
+
+```sh
+python -m pip install -r .agents/skills/bmforge-up-docs/assets/requirements-model.txt
+python -m bmuml.pages --project "Dispatch" --revision "$(git rev-parse HEAD)" \
+  --output /tmp/dispatch-model docs/up/UC-07.md docs/up/UC-08.md
+```
+
+Add `--logo` with the project PNG when available.
+Open the generated `index.html` directly. Keep the output in place and
+rebuild after editing the checkout. Local links open the current Markdown
+file. The displayed range identifies the original fence. For a draft use a descriptive
+working-tree label instead of claiming a clean commit. No site, server,
+database or running application is needed. Reading the prose needs no build.
+
+**Use the project site.** For a GitHub Pages project with approved public
+views, copy `assets/project-model.md` to `pages/project-model.md`, check
+the translation key and link `/pages/project-model/` from the homepage
+using `relative_url` once. The bmtheme `single`
+layout supplies the project logo and site navigation. Before Jekyll, install
+the same build pin and run the same selection in the main-only build job.
+For the example above the command becomes
+
+```sh
+python -m bmuml.pages --site --project "Dispatch" \
+  --repository "$GITHUB_REPOSITORY" --revision "$GITHUB_SHA" \
+  --output pages/model docs/up/UC-07.md docs/up/UC-08.md
+```
+
+Keep `docs/up` and `docs/references` out of Jekyll output. Ignore generated
+`/pages/model/` in Git. BMUml supplies the styles, scripts, model data and
+licenses. The page loads them from the site with `relative_url`. Stop before
+upload on a failed build, missing asset or exposed input.
+Check the rendered views before publication. BMUml validates references
+when the browser opens. Preserve site settings and require separate
+authorization to publish.
+
+**Upgrading an existing project.** Review the UP pin, existing
+views and source list with the owner. Replace any static model link with
+the browser entry once verified. Keep local edits, application dependencies
+and deployment unchanged. Compare two different views and follow each back
+to its file and revision. Rebuild into a fresh directory after edits.
+
 ## Where the documentation lives
 
 | Path in a project | Ownership and purpose |
@@ -142,30 +207,55 @@ in source control independently of release, site publication and deployment.
 
 ## How to run an iteration
 
-1. **Start from intent.** Read the index and the affected scenario. Record the
-   actor's goal and the source of the requirement. If intent is unresolved,
-   label the proposal. Keep design discussion read-only until authorized.
-2. **Realize the scenario.** Describe the collaboration, then the concrete
-   design and its alternatives. During authorized implementation, link the
-   actual code, configuration, schema, deployment inputs and tests that matter.
-   Never link a reference snapshot as if it were the project's implementation.
-3. **Walk back from evidence.** Search the documentation for the changed
-   repository path or owning symbol. Follow the page back to the responsible
-   design, analysis and use case. For existing code with no trace, reconstruct
-   the observed path and label inferred intent. Link shared pages in both
-   directions. Do not edit application code merely to add backlinks.
-4. **Compare and review.** Keep the approved rule intact when implementation
-   differs. Identify missing behaviour, unexpected features, stale links and
-   untested paths. Present the smallest useful diagram, evidence and decisions
-   to the architect. Change approved intent only following an explicit decision.
+**Choose the first question.** Find the actor's goal in the project index
+and name the decision behind it. What assumption would cost most if wrong?
+Agree what observable result would settle it. For example, a dispatcher
+opens an editor before departure. Can it still change the driver's time
+after departure? Inspecting the write path may expose a missing guard.
+Proving the guard works may need two clients and one schedule. Investigate
+read-only until authorized. Even a throwaway prototype needs permission
+to implement it.
 
-For example, if a dispatcher's edit must be rejected after departure,
-a disabled button alone cannot demonstrate the rule. Trace the write path
-and check what happens when the driver leaves after the editor opens.
-The pinned `references/example.md` illustrates the resulting interaction
-and the gap to report. Label planned tests, executed tests and verified
-deployments separately. Never copy credentials or private production
-evidence into a scenario.
+**Decide what to model.** Reuse the scenario ID and link to the owner of
+each decision. A validation fix under an existing rule may need only a
+new input in the existing case and a link to the corrected boundary.
+For new notation, establish what the symbols mean in analysis, then show
+how selection works in design. Add a collaboration or sequence diagram
+where it clarifies a distinct interaction or tradeoff. The pinned
+`references/example.md` works through both sizes of change.
+
+**Design the check with the use case.** Describe success, a significant
+failure and what must survive it. As the design takes shape, choose inputs
+that distinguish competing explanations. Try the smallest authorized
+check early. A renderer can demonstrate a single keyboard choice. Only
+the host can demonstrate that choosing it opens the intended record.
+Link the existing [test record](#test-from-the-use-case) from acceptance.
+
+**Follow surprises back.** Compare the result with the agreed outcome.
+An unexpected choice may expose a mistaken reading of a symbol, a design
+that assigns two identities, an implementation defect or a test that
+assumes a particular layout. Revisit the first disagreement, revise the
+affected views and repeat the check and relevant regressions. Take unclear
+intent to the architect and record an explicit decision before changing it.
+Workflows overlap. Separate commits for each are optional.
+
+During authorized implementation link the actual code, configuration,
+schema, deployment inputs and tests. Search for the changed path or
+symbol and trace it back through design and analysis to the goal. Label
+reconstructed intent as inferred. Link shared pages in both directions.
+Leave application code alone when only a documentation link is missing.
+Keep credentials and private production evidence out of the record.
+
+### Assess the iteration
+
+Before closing an issue, use the existing scenario, test evaluation or
+issue discussion to say whether the goal was met and why. Link the build
+and environment, outcomes and regressions. Identify untested paths,
+remaining risks and who can accept them, deployment implications and what
+to try earlier next time. Keep an unmet acceptance condition open for its
+owner. A few sentences can suffice. Issue acceptance needs no new form
+or release checkpoint. [Release review](#release-review), publication
+and verification on a deployed target each need their own evidence.
 
 ## Test from the use case
 
@@ -221,9 +311,24 @@ unchanged pages into a release report.
 The Python application owns `bmuml==1.2.0` and its bundled browser assets.
 Reading a skill or editing Markdown needs no application runtime. Keep the
 skill revision in the lock and the package version in application requirements.
+The isolated documentation build uses `bmuml==1.6.0` from
+`assets/requirements-model.txt`. It adds no application imports or services.
 
 ## Acceptance checks
 
+- Build the reviewed project files in local and site modes. Compare every
+  view and its order to the source. Switch between success and refusal by
+  keyboard, check the participants and replies, and follow the matching
+  source lines locally and at the published commit. Verify the local page
+  offline. Check logo, paths and navigation at phone and desktop widths.
+- Include unrelated prose and an unselected view. Neither may enter the
+  model or site output. Break a selected fence and require build failure
+  before upload. Preserve the original sources and the previous good build.
+- With only the UP pin, have a reviewer plan a validation correction and
+  a new notation feature. Ask what to reuse or omit, which uncertainty
+  to investigate first and where authorization is needed. Follow a trial
+  finding back to a decision and forward to the revised check. Assess
+  the iteration from the existing evidence without implying a release.
 - Follow the workflow and glossary links in every delivered skill. Check
   the guide after attaching a single optional skill and disconnecting the
   source. Local verification must detect edits to that copy.

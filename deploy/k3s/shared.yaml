@@ -46,17 +46,25 @@ spec:
             - name: http
               containerPort: 49700
           env:
+            - name: BMDYNIP_ACCESS
+              value: /run/secrets/bmdynip-access
+            - name: KRB5_CONFIG
+              value: /run/secrets/bmdynip-access/krb5.conf
             - name: BMDYNIP_NODE_NAME
               valueFrom:
                 fieldRef:
                   fieldPath: spec.nodeName
           readinessProbe:
             httpGet:
+              scheme: HTTPS
               path: /ready
               port: http
             periodSeconds: 10
             timeoutSeconds: 6
           volumeMounts:
+            - name: access
+              mountPath: /run/secrets/bmdynip-access
+              readOnly: true
             - name: ca
               mountPath: /etc/ipa
               readOnly: true
@@ -71,6 +79,10 @@ spec:
             - name: tmp
               mountPath: /tmp
       volumes:
+        - name: access
+          secret:
+            secretName: bmdynip-access
+            defaultMode: 0440
         - name: ca
           configMap:
             name: bmdynip-ca

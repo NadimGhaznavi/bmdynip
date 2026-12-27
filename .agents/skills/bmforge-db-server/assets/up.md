@@ -16,7 +16,7 @@ An activity requests a domain operation. The data interface owns the transaction
 
 ## Design
 
-Compose the domain database interface with the unchanged DbMgr. Keep SQL and transaction handling in the data layer.
+Compose the domain database interface with the unchanged DbMgr. Keep SQL and transaction handling in the data layer. Record infrastructure ownership and the separate migration identity. Verify that runtime cannot alter the schema.
 
 **Pinned references only** — [`DbMgr.py`](../../../.agents/skills/bmforge-db-server/assets/DbMgr.py) · [`VisitDb.py`](../../../.agents/skills/bmforge-db-server/references/source/mycount/mycount/interface/VisitDb.py)
 
