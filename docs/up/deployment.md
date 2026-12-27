@@ -24,7 +24,7 @@ state before restoring native scheduling.
 
 After replacement, check [membership](UC-02.md), [history](UC-03.md),
 [the saved schedule](UC-04.md) and [the submission decision](UC-01.md).
-A successful readiness probe establishes database access through the
+A successful [readiness probe](UC-07.md) establishes database access through the
 application. It cannot establish DNS reachability or exclusive ownership.
 
 ## Artifacts and evidence

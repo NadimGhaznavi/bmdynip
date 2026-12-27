@@ -30,6 +30,9 @@ BMOps service instructions from the checkout.
 - Added the BMOps 0.7.0 skill and pinned BMUml 1.2.0 for the application
   and 1.6.0 for the separate documentation build.
 
+- Documented the four operator goals, their shared data and the independent
+  readiness check used during startup and routing.
+
 ## [3.1.0] - 2026-12-24 @ 16:42
 
 ### Summary

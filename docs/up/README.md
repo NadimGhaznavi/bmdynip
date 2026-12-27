@@ -19,6 +19,56 @@ questions that still need the architect. The [first evaluation](evaluation.md) c
 [second evaluation](evaluation-02.md) covers the four application goals. The [component pages](components/)
 describe engineering capabilities and link back to the obligations they support.
 
+## Supporting interaction
+
+[UC-07 · Check service readiness](UC-07.md) lets a deployment probe
+decide whether the service can read live data. It can succeed while
+a provider request fails. An empty managed set is a valid result.
+
+<details>
+<summary>BMDynIP · Who interacts with the application?</summary>
+
+```json bmuml
+{
+  "type": "use-case",
+  "title": "BMDynIP · Who interacts with the application?",
+  "subject": {"id": "system","name": "BMDynIP"},
+  "actors": [
+    {"id": "owner","name": "Operator"},
+    {"id": "timer","name": "Native cron"},
+    {"id": "sources","name": "IPv4 services"},
+    {"id": "provider","name": "DNS provider"},
+    {"id": "resolver","name": "Server resolver"},
+    {"id": "probe","name": "Deployment probe"}
+  ],
+  "useCases": [
+    {"id": "update","name": "Maintain DNS","modelId": "UC-01"},
+    {"id": "edit","name": "Manage hostnames","modelId": "UC-02"},
+    {"id": "view","name": "View status and history","modelId": "UC-03"},
+    {"id": "time","name": "Configure schedule","modelId": "UC-04"},
+    {"id": "ready","name": "Check readiness","modelId": "UC-07"}
+  ],
+  "relationships": [
+    {"id": "owner-update","type": "association","source": "owner","target": "update"},
+    {"id": "owner-edit","type": "association","source": "owner","target": "edit"},
+    {"id": "owner-view","type": "association","source": "owner","target": "view"},
+    {"id": "owner-time","type": "association","source": "owner","target": "time"},
+    {"id": "timer-update","type": "association","source": "timer","target": "update"},
+    {"id": "sources-update","type": "association","source": "sources","target": "update"},
+    {"id": "provider-update","type": "association","source": "provider","target": "update"},
+    {"id": "resolver-view","type": "association","source": "resolver","target": "view"},
+    {"id": "probe-ready","type": "association","source": "probe","target": "ready"}
+  ]
+}
+```
+
+</details>
+
+An association means participation. The operator can run the updater
+directly. Native cron can invoke it on the operator's behalf. In a shared
+pod the clock check belongs inside the application. A successful add
+requests a launch, but a failed launch does not undo membership.
+
 ## Related work
 
 | Responsibility | Owner and scope |
@@ -30,6 +80,14 @@ describe engineering capabilities and link back to the obligations they support.
 Reserve the old IDs for historical references. Keep deployment, lifecycle and
 release tests with their owners. A missing application use case alone is
 insufficient evidence for removing an artifact.
+
+## Read across the models
+
+Start with the [analysis model](analysis.md) for the vocabulary, shared
+rules and collaborations. Each goal above has its own analysis and design.
+The [architecture decisions](architecture.md) distinguish current obligations
+from unresolved policy. The component pages are engineering references,
+including unverified starters. They do not add operator goals.
 
 ## Reviewing a change
 
