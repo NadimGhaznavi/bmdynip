@@ -3,9 +3,10 @@
 [Application model](README.md) · [Implementation](implementation.md) · [Evaluation](evaluation-03.md)
 
 Each case below states the condition and the distinguishing result.
-The linked tests implement the procedures. Use the named methods to
-select a single example. For the integrated run use the procedure below.
-Test results belong to a particular build and environment.
+The numbered UC tables link to existing tests. Use the named methods to
+select a single example or run the [integrated procedure](#integrated-procedure).
+Test results belong to a particular build and environment. The
+[BMOps scenarios](#bmops-acceptance) are planned.
 
 ## UC-01
 
@@ -56,6 +57,37 @@ Test results belong to a particular build and environment.
 |---|---|---|
 | 07-A | Empty database or recorded provider error. GET returns ready and HEAD returns 200 without a body. | [Readiness](../../tests/test_readiness.py) · `test_empty_database_and_failed_updater_are_ready` |
 | 07-B | Make history unreadable or credentials unsafe. Expect 503, release the connection and recover after restoration. A static page can still load. | [Readiness](../../tests/test_readiness.py) · `test_missing_history_table_is_not_ready`, `test_unsafe_credentials_are_not_ready` and `test_failed_snapshot_is_not_ready_and_connection_closed` |
+
+## BMOps acceptance
+
+**Planned for [issue #2](https://github.com/NadimGhaznavi/bmdynip/issues/2).** The [operator results](evaluation-03.md#observed-results)
+establish a baseline. All four service scenarios still need executable
+checks and a caller example using the documented machine interface. See
+[implementation gaps](implementation.md#service-requirements-review).
+
+Use a test provider, controllable discovery sources and resolver, a launch
+counter and an enabled schedule. Record the caller's results and check
+the provider and launch logs independently. Use two applications and an
+operator-managed name so that a disclosure or takeover is observable.
+
+| Scenario | Exercise | Required evidence |
+|---|---|---|
+| 1 · [Recover enrollment](UC-02.md#bmops-enrollment) | Enroll `photos` for allocation A. Fail launch and drop the first reply after commit. Recover with A. Repeat with overlapping requests. | One membership M1 for `photos.example.test`, a saved result and a separate launch failure. Recovery never adds a launch. The next scheduled run includes M1. |
+| 2 · [Inspect changes](UC-03.md#bmops-inspection) | Change the agreed address from `192.0.2.1` to `192.0.2.2`. Submit for M1. Return the old address, then the new one. In a separate run fail a later name in the batch. | Distinct observation and submission times with their addresses, and the actual resolver sets. Mismatch becomes agreement with no additional write. M1 retains its successful submission even when the batch remains pending. No unrelated name appears. |
+| 3 · [Protect ownership](analysis.md#allocation-ownership) | Attempt to claim another allocation's name and the operator's name. Reuse A for a different name. Try unauthorized inspection and retirement through the service and existing browser operations. | No takeover, launch or change. An authorized conflict differs from a busy writer. Denials reveal no protected membership, other history, process logs or secrets. |
+| 4 · [Retire and reassign](UC-02.md#bmops-retirement) | Retire M1, lose the reply and repeat. Change the address and run an update. Inspect M1. Enroll the same spelling for B as M2, then replay M1's retirement. | The update skips M1 and leaves its provider record intact. Its authorized history remains readable. M2 stays active with its own history. A cannot act on M2. |
+
+Also exercise a failed save, invalid label and busy writer before any
+launch. Verify that BMOps cannot choose an IP, request a global update,
+edit the schedule or delete provider records. During inspection, vary
+the [resolver outcomes](UC-03.md#acceptance), fail the requested name's
+submission and interrupt evidence retrieval. Preserve the previous success
+when available. Distinguish missing, retired, never submitted and unavailable.
+
+The caller example must show the stable reference, returned identity,
+recovery after a lost response and the outcomes that permit a retry.
+Record the tested build, environment, results and remaining limitations
+with the eventual test report.
 
 ## Integrated procedure
 

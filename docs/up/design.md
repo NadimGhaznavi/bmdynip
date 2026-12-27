@@ -6,6 +6,10 @@ A dashboard edit takes effect before the runner starts. A provider command
 can take effect before the request log records success. A minute is consumed
 before launch. Each ordering changes what a caller can safely retry.
 
+This design describes the running application. The [service requirements
+review](implementation.md#service-requirements-review) identifies the
+remaining work for [D-08](architecture.md#service-boundary).
+
 ## Collaboration and lifetime
 
 | Analysis role | Design owner and lifetime | Contract |

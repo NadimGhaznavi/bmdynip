@@ -1,6 +1,6 @@
 # Architectural decisions
 
-[Application model](README.md) · [Latest evaluation](evaluation-03.md)
+[Application model](README.md) · [Implementation evaluation](evaluation-03.md) · [Service requirements review](implementation.md#service-requirements-review)
 
 D-01 through D-06 describe the existing application. The service decision
 below extends the actor model for [issue #2](https://github.com/NadimGhaznavi/bmdynip/issues/2). The configured

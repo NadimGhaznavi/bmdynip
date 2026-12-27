@@ -29,6 +29,10 @@ checks for failed launches and shutdown during a claim.
 
 - Defined how BMOps can request management and inspect one approved name
   while BMDynIP retains control of DNS updates and scheduling.
+- Distinguished the allocation reference from the lifetime of a managed
+  hostname. Documented how a lost reply and a later reassignment affect
+  the caller's authority and history. Mapped the four planned BMOps
+  acceptance scenarios to gaps in the current application.
 - Updated the BMForge manager and 13 skills to the 0.40.0 release, including
   DevLog. Kept the containerization 0.7.0 scripts for existing installations.
 - Added the BMOps 0.7.0 skill and pinned BMUml 1.2.0 for the application

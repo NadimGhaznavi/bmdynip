@@ -7,6 +7,28 @@ find the symbol or file, then follow the goal to its decision and tests.
 The two processes share state. A web request that starts the updater
 returns before provider work completes.
 
+## Service requirements review
+
+The first iteration of [issue #2](https://github.com/NadimGhaznavi/bmdynip/issues/2) adds the
+[actor model](README.md#primary-actors) and [allocation rules](analysis.md#allocation-ownership).
+The following gaps in the current operator implementation explain why
+exposing the existing dashboard operations would be insufficient.
+
+| Required result | Current implementation and gap |
+|---|---|
+| [Enforce authority on every path](architecture.md#service-boundary) | [ControlHandler.allow_write](../../bmdynip/server/__main__.py) checks browser origin and content type. It cannot establish allocation authority. Snapshot, lookup, change and schedule operations also need review. |
+| [Recover a saved enrollment](UC-02.md#recover-an-enrollment) | [ManageHostnames.add](../../bmdynip/activity/ManageHostnames.py) releases the writer before launch and returns an ID and a launch result. There is no durable association with a caller's reference to recover after a lost response. |
+| [Retire a lifetime](UC-02.md#bmops-retirement) | [DnsRecordDb.remove](../../bmdynip/interface/DnsRecordDb.py) deletes the [managed row](../../schema/bmdynip-schema-v1.sql). Its absence alone cannot establish who held it or whether a particular retirement succeeded. |
+| [Report submission for one membership](UC-03.md#bmops-inspection) | [PublicIpDb](../../bmdynip/interface/PublicIpDb.py) can reuse an unfinished request by connection, hostname and address. `submitted` changes its status without recording a submission time. `applied` advances addresses and a shared timestamp after batch success. Neither identifies a successful submission time for M1 in a partial batch. |
+| [Inspect retained history](UC-03.md#inspect-a-retired-allocation) | [UiDb.snapshot](../../bmdynip/interface/UiDb.py) reads site-wide records and recent requests. [ViewDnsStatus](../../bmdynip/activity/ViewDnsStatus.py) adds process messages and resolves a name by active ID. A caller needs evidence restricted to the authorized lifetime even after removal. |
+
+For design, decide how to prove authority, what rights the operator has
+over an allocated name, and how to treat existing records without an
+allocation. Specify how to report an unknown launch result if the process
+stops after a save and how to retain evidence across reassignment. Check
+each choice against the [four acceptance scenarios](testing.md#bmops-acceptance)
+and the existing [writer rule](architecture.md#one-name-through-four-interactions).
+
 ## Executable paths
 
 | Goal and decision | Entry and coordination | Durable effect or observation |

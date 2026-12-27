@@ -9,6 +9,8 @@ explain what happened to it.
 The BMOps flows in [issue #2](https://github.com/NadimGhaznavi/bmdynip/issues/2) describe the agreed service
 direction and the requirements for the next implementation. The current
 Web UI and API do not provide authenticated access for BMOps.
+See the [implementation gaps](implementation.md#service-requirements-review)
+and [planned acceptance scenarios](testing.md#bmops-acceptance).
 
 [Analysis](analysis.md) · [Current design](design.md) · [Implementation](implementation.md) · [Deployment](deployment.md) · [Test model](testing.md) · [Latest implementation evaluation](evaluation-03.md)
 
@@ -127,13 +129,18 @@ replace the commit ID with a working-tree label.
 ```sh
 python -m pip install -r .agents/skills/bmforge-up-docs/assets/requirements-model.txt
 python -m bmuml.pages --project BMDynIP --revision "$(git rev-parse HEAD)" \
-  --logo pages/images/bmdynip-logo.png --output build/up-model \
+  --logo pages/images/bmdynip-logo.png --output build/up-service-model \
   docs/up/README.md docs/up/analysis.md docs/up/design.md \
   docs/up/UC-01.md docs/up/UC-02.md docs/up/UC-03.md docs/up/UC-04.md \
   docs/up/UC-07.md docs/up/implementation.md docs/up/deployment.md
 ```
 
-Open `build/up-model/index.html` locally. Select **Configure schedule**
+Open `build/up-service-model/index.html` locally. Select **Human operator** to
+trace a saved name after a launch failure. Select **BMOps** and follow
+the linked actor to the UC-02 recovery example. Follow **Allocation** to
+UC-03 to see what remains visible after retirement.
+
+For the existing application, select **Configure schedule**
 and follow UC-04 to the launch sequence. Select **RunnerProcess** to find
 the other launch path after an add. Check each source range against the
 editable Markdown. Rebuild into a new directory after editing the source.
